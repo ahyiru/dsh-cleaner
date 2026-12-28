@@ -11,7 +11,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 /** A `*.tmp` file younger than this may belong to an in-flight write. */
-export const TMP_STALE_MS = 60 * 60 * 1000
+const TMP_STALE_MS = 60 * 60 * 1000
 /** Request-image cache variants unused for this long are regenerable junk. */
 export const REQUEST_IMAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 /** Attachment temp files older than this are abandoned by their writer. */
@@ -137,7 +137,7 @@ export function directorySessionId(name) {
 }
 
 /** Projection-cache record file names: `session-<id>.json` or the bare `<id>.json` form. */
-export function projectionRecordId(name) {
+function projectionRecordId(name) {
   const match = /^(?:session-)?([0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12})\.json$/.exec(name)
   return match === null ? null : match[1]
 }

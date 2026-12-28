@@ -38,37 +38,48 @@
 
 ## 安装
 
-**从 npm 安装（发布后推荐）**：让代理安装该 bundle，或在设置的插件管理器页面操作：
+插件即 npm 包 **`@huxy/dsh-cleaner`**，从任一入口安装皆可；安装后自动激活，无需任何配置。
 
-```
-plugin_manager → install_bundle → @huxy/dsh-cleaner
-```
-
-**从本地源码安装**：
+**终端（DSH CLI）**——安装到指定 profile（以 `web` 为例）：
 
 ```bash
-git clone https://github.com/ahyiru/dsh-cleaner.git
+dsh plugin --profile web add @huxy/dsh-cleaner
 ```
 
-然后把该目录作为 bundle 安装（代理用 `install_bundle` 传入检出目录路径；或手动在 profile 的
-`package.json` 中添加 `link:` 依赖并登记到 `dsh.profile.bundles`，再执行 `pnpm install`）。
+卸载：
 
-bundle 通过 `cordis.patch.yml` 自动插入插件行，无需其他配置。在插件管理器中启用后，打开
-**设置 → 会话清理**即可。
+```bash
+dsh plugin --profile web remove @huxy/dsh-cleaner
+```
+
+**在 DSH 内**——打开「设置 → 插件」，在插件管理器页面安装 `@huxy/dsh-cleaner`；或直接对代理说：
+“安装 bundle `@huxy/dsh-cleaner`”。安装即启用。运行中的宿主会热重载生效；关闭热重载的
+profile 在下次启动时生效。
+
+随后打开 **设置 → 会话清理**。
 
 ## 使用
 
 ### 设置页
 
-1. **重新扫描**生成报告：按工作区分组的会话、孤儿与垃圾、总量。
-2. 勾选会话（单行或整个工作区）后点**删除所选**。被当前进程占用的会话会在底部给出汇总提示，
-   并自动排队而非立即删除。
-3. 删除整个工作区：点组头的**删除工作区**，按需勾选*同时删除本地文件*，再确认。
-4. **「孤儿与垃圾」卡片**：每行显示体积，可单独清理；**一键清理全部**收掉卡片列出的所有内容。
+打开 **设置 → 会话清理**，点**重新扫描**。顶部汇总条显示会话总数、孤儿数量、可回收体积与数据
+目录，下面是两张卡片。
+
+**会话卡片**——可选择单个或全部工作区，按更新时间、大小、标题排序，按标题 / id / 路径过滤。
+逐行勾选或点组头复选框，然后点**删除所选**（再次点击确认）。本次运行内在页面打开过的会话
+无法在进程退出前释放写锁：这些行会排队而不是立即删除，汇总行给出数量，行上标记「已排队」并
+可**取消排队**。点组头的**删除工作区**可删除工作区注册——左侧列表条目随之消失；按需勾选
+*同时删除本地文件*才会删除工作区目录。会话总是先删除；危险目录会被宿主拒绝并说明原因。
+
+**「孤儿与垃圾」卡片**——每类一行：孤儿会话、游离会话目录、孤儿投影缓存记录、过期缓存临时
+文件与备份、过期请求图片缓存、过期附件临时文件。每行显示数量与体积，可单独清理；**一键清理
+全部**收掉卡片列出的所有内容。搜索索引与附件对象库为只读行：只统计，绝不删除。
 
 ### 代理工具
 
-`session_cleanup` 向代理开放相同的操作：
+`session_cleanup` 向任何代理对话开放相同的操作——可以直接说“扫描一下 DSH 存储，看看能回收
+什么”“把列出的会话删掉”“删除 demo 工作区并连同本地文件”（即 `clean_workspaces` 加
+`delete_files: true`）。
 
 | `action` | 参数 | 作用 |
 |---|---|---|
@@ -124,9 +135,14 @@ locale/             各语言的 meta.title / meta.description / meta.detail
 docs/               单图详情文档 + 插件市场用的 preview.svg
 ```
 
-不发布也能试：把检出目录加入 `~/.dsh/profiles/<profile>/package.json` 的 `link:` 依赖并登记到
-`dsh.profile.bundles`，执行 `pnpm install`，再让代理重组插件（`set_plugin`）。
-`node --check host.js src/*.js client.js` 必须保持通过。
+开发调试时，把检出的目录以 link 方式装进运行中的 profile：
+
+```bash
+dsh plugin --profile web add link:/绝对路径/dsh-cleaner
+```
+
+`node --check host.js src/*.js client.js` 必须保持通过；改完代码可让代理用插件管理器工具
+（`set_plugin`）热重载。
 
 ## 常见问题
 

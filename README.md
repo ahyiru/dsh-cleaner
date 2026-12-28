@@ -44,40 +44,57 @@ running. This plugin does — safely, through DSH's own deletion paths whenever 
 
 ## Install
 
-**From npm (recommended once published):** ask your agent to install the bundle, or use the Plugin
-Manager page in Settings:
+The plugin is the npm package **`@huxy/dsh-cleaner`**. Install it from whichever surface you use;
+in every case the bundle activates automatically and needs no configuration.
 
-```
-plugin_manager → install_bundle → @huxy/dsh-cleaner
-```
-
-**From a local checkout:**
+**From a terminal, with the DSH CLI** (installs into the named profile — here `web`):
 
 ```bash
-git clone https://github.com/ahyiru/dsh-cleaner.git
+dsh plugin --profile web add @huxy/dsh-cleaner
 ```
 
-then install the directory as a bundle (agent tool call `install_bundle` with the checkout path, or add a
-`link:` dependency plus the bundle entry to your profile's `package.json` and run `pnpm install`).
+To remove it again:
 
-The bundle inserts its plugin rows through `cordis.patch.yml`; nothing else to configure. Enable it in
-Plugin Manager, then open **Settings → Session cleaner**.
+```bash
+dsh plugin --profile web remove @huxy/dsh-cleaner
+```
+
+**Inside DSH** — open Settings → Plugins and install `@huxy/dsh-cleaner` from the Plugin Manager
+page; or just ask your agent: *“install the bundle `@huxy/dsh-cleaner`”*. The plugin manager enables
+the entry as part of the install. A running Host picks the change up through hot reload; profiles
+with hot reload disabled apply it on the next start.
+
+Then open **Settings → Session cleaner**.
 
 ## Usage
 
 ### Settings page
 
-1. **Rescan** builds the report: sessions grouped by workspace, orphans & junk, totals.
-2. Select sessions (per row or per workspace) and press **Delete selected**. Sessions held by the running
-   process show up in a summary hint and are queued instead of deleted immediately.
-3. To remove a whole workspace, press **Delete workspace** in its group header, optionally tick
-   *also delete local files*, and confirm.
-4. **Orphans & junk** card: every row reports its size and can be cleaned on its own;
-   **Clean all** takes everything the card lists.
+Open **Settings → Session cleaner** and press **Rescan**. The page shows a summary chip line (total
+sessions, orphans, reclaimable bytes, data root) and two cards.
+
+**Sessions card** — pick one workspace or all, sort rows by update time, size or title, and filter
+by title, id or path. Tick sessions individually or use the group checkbox, then press
+**Delete selected** (a second click confirms). A workspace whose sessions were opened in a page
+during this DSH run cannot release its write lock until the process exits: those rows are queued
+instead of deleted, reported in the summary line, marked `queued`, and removable with *Cancel
+queue*. Press **Delete workspace** in a group header to remove the registration itself — the
+sidebar entry disappears with it. Optionally tick *also delete local files* to remove the
+workspace directory as well; sessions are deleted first, and the Host refuses dangerous directories
+with a stated reason.
+
+**Orphans & junk card** — one row per kind: orphan sessions, stray session directories, orphan
+projection-cache records, stale cache tmp/backup files, expired request-image variants, and expired
+attachment temp files. Each row shows count and size and cleans on its own; **Clean all junk**
+takes everything the card lists. The search index and the attachment object store appear as
+read-only rows: they are measured, never deleted.
 
 ### Agent tool
 
-`session_cleanup` exposes the same operations to agents:
+`session_cleanup` exposes the same operations to any agent conversation — ask things like
+*“scan my DSH storage and tell me what is reclaimable”*, *“delete the sessions you listed”*, or
+*“remove the demo workspace and its local files”* (that last one is `clean_workspaces` with
+`delete_files: true`).
 
 | `action` | Parameters | Effect |
 |---|---|---|
@@ -141,9 +158,14 @@ locale/             meta.title / meta.description / meta.detail per language
 docs/               Single-image detail document + preview.svg for the plugin market
 ```
 
-Try a checkout against a profile without publishing: add it as a `link:` dependency to
-`~/.dsh/profiles/<profile>/package.json`, list it in `dsh.profile.bundles`, run `pnpm install`, and ask
-the agent to recompose plugins (`set_plugin`). `node --check host.js src/*.js client.js` must stay green.
+Working on a checkout? Install it against a running profile as a link:
+
+```bash
+dsh plugin --profile web add link:/absolute/path/to/dsh-cleaner
+```
+
+`node --check host.js src/*.js client.js` must stay green; the agent can reload a linked plugin
+with the plugin-manager tool (`set_plugin`).
 
 ## FAQ
 

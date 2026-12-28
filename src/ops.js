@@ -159,27 +159,21 @@ export function createOps(ctx) {
   // optional request to delete the workspace's local directory). Workspaces
   // flush after their sessions so both land in the right order.
   const deferFile = join(home, 'plugin-state', 'cleaner.json')
-  // Pre-rename spelling of the same queue: read while the new file is absent,
-  // removed after the next write.
-  const legacyDeferFile = join(home, 'plugin-state', 'session-cleaner.json')
 
   /** Read the delete-on-start queue; a missing or damaged file is an empty queue. */
   async function readDeferred() {
-    for (const file of [deferFile, legacyDeferFile]) {
-      try {
-        const raw = JSON.parse(await readFile(file, 'utf8'))
-        const sessions = Array.isArray(raw?.deleteOnStart)
-          ? raw.deleteOnStart.filter(id => typeof id === 'string')
-          : []
-        const workspaces = (Array.isArray(raw?.workspacesOnStart) ? raw.workspacesOnStart : [])
-          .filter(entry => typeof entry?.id === 'string')
-          .map(entry => ({ id: entry.id, withFiles: entry.withFiles === true }))
-        return { sessions, workspaces }
-      } catch {
-        // Missing or damaged spelling: try the next one.
-      }
+    try {
+      const raw = JSON.parse(await readFile(deferFile, 'utf8'))
+      const sessions = Array.isArray(raw?.deleteOnStart)
+        ? raw.deleteOnStart.filter(id => typeof id === 'string')
+        : []
+      const workspaces = (Array.isArray(raw?.workspacesOnStart) ? raw.workspacesOnStart : [])
+        .filter(entry => typeof entry?.id === 'string')
+        .map(entry => ({ id: entry.id, withFiles: entry.withFiles === true }))
+      return { sessions, workspaces }
+    } catch {
+      return { sessions: [], workspaces: [] }
     }
-    return { sessions: [], workspaces: [] }
   }
 
   /** Persist the queue atomically through a sibling temp file. */
@@ -199,7 +193,6 @@ export function createOps(ctx) {
       2,
     ))
     await rename(tmp, deferFile)
-    await unlink(legacyDeferFile).catch(() => {})
   }
 
   /** Delete what an earlier run queued; still-held sessions, and workspaces

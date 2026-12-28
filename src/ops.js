@@ -524,10 +524,19 @@ export function createOps(ctx) {
       .filter(snapshot => !state.known.has(snapshot.header.id) && !state.referenced.has(snapshot.header.id))
       .map(snapshot => snapshot.header.id)
     const orphanSet = new Set(orphans)
-    const targets = requested === undefined || (Array.isArray(requested) && requested.length === 0)
-      ? orphans
-      : requested.filter(id => persistedIds.has(id))
     const results = []
+    const targets = []
+    if (requested === undefined || (Array.isArray(requested) && requested.length === 0)) {
+      targets.push(...orphans)
+    } else {
+      // Report rather than silently drop ids the store no longer has: a stale
+      // scan should say so, not come back inexplicably short.
+      for (const id of requested) {
+        if (typeof id !== 'string' || id.length === 0) continue
+        if (persistedIds.has(id)) targets.push(id)
+        else results.push({ id, ok: false, reason: 'unknown session' })
+      }
+    }
     for (const id of targets) {
       if (!orphanSet.has(id)) {
         results.push({ id, ok: false, reason: 'not an orphan session anymore' })

@@ -13,6 +13,7 @@ window.__ModuleLoader__.load({
       scanning: 'Scanning…',
       scanFailed: 'Scan failed: {message}',
       rescanFailed: 'Done, but the rescan failed: {message}',
+      sessionsTitle: 'Sessions',
       workspaces: 'Workspaces',
       allWorkspaces: 'All workspaces',
       sortBy: 'Sort by',
@@ -86,6 +87,7 @@ window.__ModuleLoader__.load({
       scanning: '扫描中…',
       scanFailed: '扫描失败：{message}',
       rescanFailed: '操作已完成，但重新扫描失败：{message}',
+      sessionsTitle: '会话',
       workspaces: '工作区',
       allWorkspaces: '全部工作区',
       sortBy: '排序',
@@ -189,49 +191,59 @@ window.__ModuleLoader__.load({
 
     function Styles() {
       return h('style', null, `
-        .scz-page { display: flex; flex-direction: column; gap: 8px; }
-        .scz-card { background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l1);
-          border-radius: 12px; padding: 9px 12px; display: flex; flex-direction: column; gap: 6px; }
+        /* Typography follows the Web shell: page heading 16/600 primary, card titles 13.5/600,
+           body 13, secondary meta 12, tertiary micro-text 11.5 — with the shell's radius tokens. */
+        .scz-page { display: flex; flex-direction: column; gap: 10px; }
+        .scz-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 2px 0; }
+        .scz-page-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;
+          color: var(--dsw-alias-label-primary); }
+        .scz-page-sub { margin-top: 2px; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
+        .scz-card { background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2);
+          border-radius: var(--dsw-radius-lg, 12px); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
         .scz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-        .scz-title { font-size: 12.5px; font-weight: 600; color: var(--dsw-alias-label-primary); }
-        .scz-sub { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+        .scz-card-title { font-size: 13.5px; font-weight: 600; line-height: 20px; color: var(--dsw-alias-label-primary); }
+        .scz-card-title .scz-count { color: var(--dsw-alias-label-secondary); font-weight: 500; font-variant-numeric: tabular-nums; }
+        .scz-card-hint { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary); }
+        .scz-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .scz-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-        .scz-chip { font-size: 11.5px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
-          border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; padding: 1px 8px; }
+        .scz-chip { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
+          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 1px 9px; }
         .scz-chip strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
-        .scz-btn { appearance: none; border: 1px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
-          color: var(--dsw-alias-label-primary); border-radius: 8px; padding: 4px 10px; font-size: 11.5px; cursor: pointer; }
+        .scz-btn { appearance: none; border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
+          color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-md, 8px); padding: 5px 11px; font-size: 12px; cursor: pointer; }
         .scz-btn:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); }
         .scz-btn:disabled { opacity: 0.45; cursor: default; }
         .scz-btn.armed, .scz-btn-danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
         .scz-btn.armed { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-bg-overlay); }
         .scz-ctl { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
-          border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; padding: 4px 7px; font-size: 11.5px; }
+          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md, 8px);
+          padding: 5px 8px; font-size: 12.5px; }
         .scz-input { min-width: 180px; }
-        .scz-input::placeholder { color: var(--dsw-alias-label-secondary); }
+        .scz-input::placeholder { color: var(--dsw-alias-label-tertiary); }
         .scz-group { margin-top: 2px; }
-        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 2px 6px; border-radius: 8px; }
+        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px); }
         .scz-group-head .scz-path { margin-left: auto; opacity: 0.85; }
         .scz-group-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
         .scz-group-head .scz-path + .scz-group-actions { margin-left: 8px; }
         .scz-ws-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 8px;
-          font-size: 11px; color: var(--dsw-alias-label-secondary); }
+          font-size: 12px; color: var(--dsw-alias-label-secondary); }
         .scz-ws-files { display: flex; align-items: center; gap: 5px; min-width: 0; }
         .scz-ws-files .scz-path { max-width: 300px; }
-        .scz-group-name { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary);
+        .scz-group-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary);
           min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .scz-group-tree { margin-left: 4px; padding-left: 6px; border-left: 1px solid var(--dsw-alias-border-l1);
+        .scz-group-tree { margin-left: 4px; padding-left: 6px; border-left: 0.5px solid var(--dsw-alias-border-l2);
           display: flex; flex-direction: column; gap: 1px; }
-        .scz-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px; border-radius: 8px; cursor: pointer; }
+        .scz-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px); cursor: pointer; }
         .scz-row:hover { background: var(--dsw-alias-bg-layer-2); }
-        .scz-tree-arm { width: 8px; flex: none; text-align: center; font-size: 10.5px;
-          color: var(--dsw-alias-label-secondary); user-select: none; }
+        .scz-tree-arm { width: 8px; flex: none; text-align: center; font-size: 11px;
+          color: var(--dsw-alias-label-tertiary); user-select: none; }
         .scz-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
         .scz-row-title { display: flex; align-items: center; min-width: 0; }
-        .scz-row-text { font-size: 12px; color: var(--dsw-alias-label-primary); min-width: 0;
+        .scz-row-text { font-size: 13px; line-height: 19px; color: var(--dsw-alias-label-primary); min-width: 0;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .scz-row-meta { font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .scz-badge { flex: none; font-size: 10px; line-height: 14px; font-weight: 600; border-radius: 999px;
+        .scz-row-meta { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary);
+          font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .scz-badge { flex: none; font-size: 10.5px; line-height: 15px; font-weight: 600; border-radius: 999px;
           padding: 0 5px; margin-left: 3px; border: 1px solid transparent; }
         .scz-badge-archived { color: var(--dsw-alias-state-idle-primary); border-color: var(--dsw-alias-state-idle-primary);
           background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 15%, transparent); }
@@ -241,31 +253,34 @@ window.__ModuleLoader__.load({
           background: var(--dsw-alias-bg-layer-2); }
         .scz-badge-queued { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2);
           background: var(--dsw-alias-bg-layer-2); }
-        .scz-btn-mini { flex: none; padding: 1px 6px; font-size: 10px; border-radius: 6px; }
-        .scz-note { font-size: 11px; line-height: 1.45; color: var(--dsw-alias-label-secondary);
-          border-top: 1px dashed var(--dsw-alias-border-l1); padding-top: 6px; margin-top: 4px; }
+        .scz-btn-mini { flex: none; padding: 2px 7px; font-size: 11px; border-radius: var(--dsw-radius-sm, 6px); }
+        .scz-note { font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary);
+          border-top: 0.5px dashed var(--dsw-alias-border-l2); padding-top: 7px; margin-top: 4px; }
         .scz-check { accent-color: var(--dsw-alias-brand-primary); width: 13px; height: 13px; flex: none; }
-        .scz-cache-row { display: flex; align-items: center; gap: 8px; padding: 3px 4px; font-size: 12px;
+        .scz-cache-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; font-size: 13px;
           color: var(--dsw-alias-label-primary); border-radius: 8px; }
         .scz-cache-row:hover { background: var(--dsw-alias-bg-layer-2); }
         .scz-cache-name { flex: 1; min-width: 0; }
-        .scz-cache-size { color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
-        .scz-banner { border-radius: 8px; padding: 6px 10px; font-size: 11.5px; border: 1px solid var(--dsw-alias-border-l1); }
+        .scz-cache-size { font-size: 12px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
+        .scz-cache-readonly { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+        .scz-banner { border-radius: var(--dsw-radius-md, 8px); padding: 7px 10px; font-size: 12.5px; line-height: 18px;
+          border: 0.5px solid var(--dsw-alias-border-l1); }
         .scz-banner-ok { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
         .scz-banner-warn { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
         .scz-banner-err { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
-        .scz-empty { font-size: 11.5px; color: var(--dsw-alias-label-secondary); padding: 4px; }
-        .scz-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
-          color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .scz-bar { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--dsw-alias-border-l1);
-          padding-top: 6px; margin-top: 2px; }
-        .scz-bar-text { font-size: 11.5px; color: var(--dsw-alias-label-primary); }
-        .scz-bar-hint { font-size: 11.5px; color: var(--dsw-alias-label-secondary); }
+        .scz-empty { font-size: 12.5px; color: var(--dsw-alias-label-tertiary); padding: 6px; }
+        .scz-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
+          color: var(--dsw-alias-label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .scz-bar { display: flex; align-items: center; gap: 8px; border-top: 0.5px solid var(--dsw-alias-border-l2);
+          padding-top: 8px; margin-top: 2px; }
+        .scz-bar-text { font-size: 12.5px; font-weight: 500; color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; }
+        .scz-bar-hint { font-size: 12.5px; color: var(--dsw-alias-label-secondary); }
         .scz-spacer { flex: 1; }
         /* Narrow screens: stack controls, hide the secondary path, keep rows scannable. */
         @media (max-width: 680px) {
-          .scz-page { gap: 6px; }
-          .scz-card { border-radius: 10px; padding: 8px 10px; }
+          .scz-page { gap: 8px; }
+          .scz-page-title { font-size: 15px; }
+          .scz-card { padding: 10px 12px; }
           .scz-head { gap: 6px; }
           .scz-input { min-width: 0; width: 100%; }
           .scz-group-head .scz-path { display: none; }
@@ -274,7 +289,6 @@ window.__ModuleLoader__.load({
           .scz-tree-arm { display: none; }
           .scz-row { gap: 5px; }
           .scz-bar { flex-wrap: wrap; }
-          .scz-cache-size { font-size: 11px; }
           .scz-chip { padding: 1px 7px; }
         }
       `)
@@ -663,7 +677,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scz-cache-name' }, label),
             h('span', { className: 'scz-cache-size' },
               cleanable ? fmt('filesCount', { n: stale.files }) + ' · ' + formatBytes(stale.bytes) : formatBytes(size ?? 0)),
-            key === null ? h('span', { className: 'scz-cache-size' }, t('readonly')) : h('button', {
+            key === null ? h('span', { className: 'scz-cache-readonly' }, t('readonly')) : h('button', {
               className: 'scz-btn' + (armed === key ? ' armed' : ''),
               disabled: busy !== null || empty,
               title: empty ? t('cleanNothing') : undefined,
@@ -686,34 +700,33 @@ window.__ModuleLoader__.load({
 
         return h('div', { className: 'scz-page' },
           h(Styles),
-          h('div', { className: 'scz-card' },
-            h('div', { className: 'scz-head' },
-              h('div', null,
-                h('div', { className: 'scz-title' }, t('title')),
-                h('div', { className: 'scz-sub' }, t('subtitle')),
-              ),
-              h('button', { className: 'scz-btn', disabled: loading || busy !== null, onClick: () => void scan() },
-                loading ? t('scanning') : t('rescan')),
+          h('div', { className: 'scz-page-head' },
+            h('div', null,
+              h('h2', { className: 'scz-page-title' }, t('title')),
+              h('div', { className: 'scz-page-sub' }, t('subtitle')),
             ),
-            report === null ? null : h('div', { className: 'scz-chips' },
-              h('span', { className: 'scz-chip' }, fmt('totalSessions', {
-                n: report.workspaces.reduce((total, ws) => total + ws.sessionCount, 0),
-                bytes: formatBytes(report.totals.sessionBytes),
-              })),
-              h('span', { className: 'scz-chip' }, fmt('orphansChip', { n: report.orphanSessions.length })),
-              h('span', { className: 'scz-chip' }, fmt('cleanable', { bytes: formatBytes(report.totals.cleanableBytes) })),
-              h('span', { className: 'scz-chip' }, t('storageRoot') + ' ', h('strong', null, report.home)),
-            ),
+            h('button', { className: 'scz-btn', disabled: loading || busy !== null, onClick: () => void scan() },
+              loading ? t('scanning') : t('rescan')),
+          ),
+          report === null ? null : h('div', { className: 'scz-chips' },
+            h('span', { className: 'scz-chip' }, fmt('totalSessions', {
+              n: report.workspaces.reduce((total, ws) => total + ws.sessionCount, 0),
+              bytes: formatBytes(report.totals.sessionBytes),
+            })),
+            h('span', { className: 'scz-chip' }, fmt('orphansChip', { n: report.orphanSessions.length })),
+            h('span', { className: 'scz-chip' }, fmt('cleanable', { bytes: formatBytes(report.totals.cleanableBytes) })),
+            h('span', { className: 'scz-chip' }, t('storageRoot') + ' ', h('strong', null, report.home)),
           ),
           (error !== null || notice !== null || busy !== null) ? h('div', { role: 'status', 'aria-live': 'polite' },
             error !== null ? h('div', { className: 'scz-banner scz-banner-err' }, error) : null,
             notice !== null ? h('div', { className: bannerClass, title: notice.raw || undefined }, notice.text) : null,
-            busy !== null ? h('div', { className: 'scz-sub', style: { paddingTop: 4 } }, t('working')) : null,
+            busy !== null ? h('div', { className: 'scz-card-hint', style: { paddingTop: 4 } }, t('working')) : null,
           ) : null,
 
           h('div', { className: 'scz-card' },
             h('div', { className: 'scz-head' },
-              h('div', { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+              h('div', { className: 'scz-card-title' }, t('sessionsTitle')),
+              h('div', { className: 'scz-controls' },
                 h('select', {
                   className: 'scz-ctl', value: workspaceFilter, 'aria-label': t('workspaces'),
                   onChange: e => { disarm(); setWorkspaceFilter(e.target.value); setSelected(new Set()) },
@@ -731,12 +744,12 @@ window.__ModuleLoader__.load({
                   h('option', { value: 'size' }, t('sortSize')),
                   h('option', { value: 'title' }, t('sortTitle')),
                 ),
+                h('input', {
+                  className: 'scz-ctl scz-input', type: 'search', value: titleFilter,
+                  placeholder: t('filterPlaceholder'), 'aria-label': t('filterPlaceholder'),
+                  onChange: e => setTitleFilter(e.target.value),
+                }),
               ),
-              h('input', {
-                className: 'scz-ctl scz-input', type: 'search', value: titleFilter,
-                placeholder: t('filterPlaceholder'), 'aria-label': t('filterPlaceholder'),
-                onChange: e => setTitleFilter(e.target.value),
-              }),
             ),
             loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning'))
               : !hasGroups ? h('div', { className: 'scz-empty' }, query !== '' ? t('noMatch') : t('noSessions'))
@@ -760,9 +773,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'scz-card' },
             h('div', { className: 'scz-head' },
               h('div', null,
-                h('div', { className: 'scz-title' }, t('junkTitle')
-                  + (report === null ? '' : ' · ' + junkCount)),
-                h('div', { className: 'scz-sub' }, t('junkHint')),
+                h('div', { className: 'scz-card-title' }, t('junkTitle'),
+                  report === null ? null : h('span', { className: 'scz-count' }, ' · ' + junkCount)),
+                h('div', { className: 'scz-card-hint' }, t('junkHint')),
               ),
               h('button', {
                 className: 'scz-btn scz-btn-danger' + (armed === 'junk-all' ? ' armed' : ''),

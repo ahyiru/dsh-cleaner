@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session cleaner",
+    "description": "Adds a Session cleaner page under Settings: browse sessions per workspace in a compact tree (size, last update), delete selected sessions through the durable registry path, and remove workspace registrations too (optionally together with their local directory - the Host refuses dangerous paths such as the home directory, the data root, or the directory it is working in). Sessions and workspaces held by the running process queue and delete automatically at the next DSH start. One card cleans orphan sessions, stray session directories, orphan projection-cache records, stale tmp files, expired request-image variants, and expired attachment temp files; the search index and the attachment object store stay read-only and are never deleted. The agent tool session_cleanup exposes the same operations. Every destructive action needs an explicit selection or a confirmation step.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360">
+  <!-- settings panel -->
+  <rect x="48" y="48" width="320" height="264" rx="16" fill="#3d4a5a"/>
+  <rect x="48.5" y="48.5" width="319" height="263" rx="15.5" fill="none" stroke="#9aa4b0" stroke-width="1.5"/>
+  <!-- panel header -->
+  <rect x="72" y="72" width="150" height="14" rx="7" fill="#cfd6de"/>
+  <rect x="72" y="94" width="96" height="8" rx="4" fill="#7f8c99"/>
+  <rect x="272" y="72" width="72" height="22" rx="8" fill="#247bbf"/>
+  <!-- session rows -->
+  <rect x="72" y="120" width="272" height="40" rx="8" fill="#556577"/>
+  <rect x="86" y="133" width="14" height="14" rx="4" fill="#247bbf"/>
+  <rect x="110" y="130" width="120" height="8" rx="4" fill="#cfd6de"/>
+  <rect x="110" y="144" width="72" height="6" rx="3" fill="#8b98a7"/>
+  <rect x="288" y="134" width="44" height="10" rx="5" fill="#8b98a7"/>
+  <rect x="72" y="168" width="272" height="40" rx="8" fill="#556577"/>
+  <rect x="86" y="181" width="14" height="14" rx="4" fill="none" stroke="#8b98a7" stroke-width="2"/>
+  <rect x="110" y="178" width="96" height="8" rx="4" fill="#cfd6de"/>
+  <rect x="110" y="192" width="60" height="6" rx="3" fill="#8b98a7"/>
+  <rect x="288" y="182" width="44" height="10" rx="5" fill="#8b98a7"/>
+  <rect x="72" y="216" width="272" height="40" rx="8" fill="#556577"/>
+  <rect x="86" y="229" width="14" height="14" rx="4" fill="none" stroke="#8b98a7" stroke-width="2"/>
+  <rect x="110" y="226" width="132" height="8" rx="4" fill="#cfd6de"/>
+  <rect x="110" y="240" width="52" height="6" rx="3" fill="#8b98a7"/>
+  <rect x="288" y="230" width="44" height="10" rx="5" fill="#8b98a7"/>
+  <rect x="72" y="276" width="120" height="10" rx="5" fill="#7f8c99"/>
+  <!-- broom -->
+  <path d="M470 58 402 166" stroke="#c8a24a" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <path d="M390 156h46l28 70c3 8-3 17-12 17H358c-9 0-15-9-12-17l44-70z" fill="#247bbf"/>
+  <path d="M376 194v40M412 190v46M448 194v40" stroke="#dceaf5" stroke-width="6" stroke-linecap="round" fill="none"/>
+  <!-- swept debris: session blocks and cache dust -->
+  <rect x="420" y="268" width="46" height="30" rx="6" fill="#556577"/>
+  <rect x="482" y="280" width="38" height="26" rx="6" fill="#556577"/>
+  <circle cx="540" cy="272" r="9" fill="#8b98a7"/>
+  <circle cx="566" cy="296" r="6" fill="#8b98a7"/>
+  <circle cx="508" cy="252" r="5" fill="#9aa4b0"/>
+  <circle cx="596" cy="262" r="4" fill="#9aa4b0"/>
+  <circle cx="548" cy="308" r="4" fill="#9aa4b0"/>
+  <circle cx="452" cy="312" r="6" fill="#8b98a7"/>
+</svg>

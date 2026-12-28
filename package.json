@@ -1,0 +1,66 @@
+{
+  "name": "@huxy/dsh-cleaner",
+  "version": "1.0.0",
+  "description": "Session, orphan and junk cleanup for DeepSeek Harness: a Settings page plus the session_cleanup agent tool, with queued deletion for write-locked sessions",
+  "type": "module",
+  "license": "MIT",
+  "author": "ahyiru",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ahyiru/dsh-cleaner.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ahyiru/dsh-cleaner/issues"
+  },
+  "homepage": "https://github.com/ahyiru/dsh-cleaner#readme",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-bundle",
+    "plugin",
+    "session",
+    "cleanup",
+    "storage",
+    "orphan",
+    "cache"
+  ],
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./host.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "host.js",
+    "src/",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs/",
+    "icon.svg",
+    "README.md",
+    "README.zh.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "dsh": "^0.4.0-rc.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  }
+}

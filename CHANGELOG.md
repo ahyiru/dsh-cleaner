@@ -8,24 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- Session list: one row per session with right-aligned tabular size and time columns;
-  the working path moved to the row tooltip.
-- Workspace groups: SVG collapse chevron centred on the tree guide rail, group heads
-  sticky while the list scrolls, identical indentation on desktop and mobile, and a
-  distinct checked + hover row tint.
-- Dropdowns draw their own caret with a right-side gutter; the native arrow sat flush
-  against the border.
-- State chips: soft tint with half-strength borders; the archived chip uses a readable
-  label tone plus an archive glyph (the status-dot grey was illegible as small text),
-  queued carries the warn hue; keyboard focus rings added.
-- Workspace actions became ghost outline buttons; deletion adds a trash icon and turns
-  red on hover.
-- Corner radii follow an 8/6/4/3 scale.
+- Session list and card styling: single-line rows with right-aligned size/time,
+  aligned collapse chevron, sticky group heads, readable state chips, ghost action
+  buttons, smaller corner radii, deeper indent on narrow screens.
 
 ### Fixed
 
-- The workspace actions cluster stays right-aligned on narrow screens, where the
-  sibling rule for the hidden path previously overrode the auto margin.
+- Workspace actions are now right-aligned on narrow screens.
 
 ## [1.0.1] - 2026-12-29
 

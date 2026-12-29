@@ -397,6 +397,7 @@ window.__ModuleLoader__.load({
              pinning actions next to the name — restore the auto push instead. */
           .scz-group-head .scz-path + .scz-group-actions { margin-left: auto; }
           .scz-ws-files .scz-path { max-width: 40vw; }
+          .scz-group-tree { padding-left: 12px; }
           .scz-tree-arm { display: none; }
           .scz-row { gap: 5px; }
           .scz-row-side { gap: 6px; }

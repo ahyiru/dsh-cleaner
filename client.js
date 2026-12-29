@@ -18,6 +18,7 @@ window.__ModuleLoader__.load({
       allWorkspaces: 'All workspaces',
       sortBy: 'Sort by',
       sortTime: 'Updated',
+      wsCount: '{n} sessions',
       sortSize: 'Size',
       sortTitle: 'Title',
       filterPlaceholder: 'Filter by title or path',
@@ -91,6 +92,7 @@ window.__ModuleLoader__.load({
       allWorkspaces: '全部工作区',
       sortBy: '排序',
       sortTime: '更新时间',
+      wsCount: '{n} 个会话',
       sortSize: '大小',
       sortTitle: '标题',
       filterPlaceholder: '按标题或路径过滤',
@@ -200,50 +202,102 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Dropdown caret drawn by the page: the native arrow sits flush against
+     *  the border on some platforms, so selects reserve a right-side gutter. */
+    function ChevronGlyph() {
+      return h('svg', { className: 'scz-select-icon', viewBox: '0 0 12 12', width: 11, height: 11, 'aria-hidden': true },
+        h('path', {
+          d: 'M2.75 4.5 6 7.75 9.25 4.5',
+          fill: 'none', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        }))
+    }
+
+    /** Collapse chevron: an SVG triangle-like glyph keeps a crisp, uniform
+     *  shape across fonts (the text ▾/▸ drifted in size and baseline). */
+    function CaretGlyph() {
+      return h('svg', { viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': true },
+        h('path', {
+          d: 'M2.75 4.5 6 7.75 9.25 4.5',
+          fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        }))
+    }
+
+    /** Trash outline marking the workspace-deletion affordance. */
+    function TrashGlyph() {
+      return h('svg', { viewBox: '0 0 12 12', width: 12, height: 12, 'aria-hidden': true,
+        style: { display: 'block', flex: 'none' } },
+        h('path', {
+          d: 'M2.4 3.2h7.2M4.8 3.2V2.1h2.4v1.1M3.4 3.2l.45 6.1a.9.9 0 0 0 .9.8h2.6a.9.9 0 0 0 .9-.8l.45-6.1',
+          fill: 'none', stroke: 'currentColor', 'stroke-width': 1.05, 'stroke-linecap': 'round', 'stroke-linejoin': 'round',
+        }),
+        h('path', { d: 'M5.1 5.1v3.2M6.9 5.1v3.2', stroke: 'currentColor', 'stroke-width': 1.05, 'stroke-linecap': 'round' }),
+      )
+    }
+
+    /** Archive box marking the archived chip — identity by shape, not hue. */
+    function ArchiveGlyph() {
+      return h('svg', { viewBox: '0 0 12 12', width: 10, height: 10, 'aria-hidden': true,
+        style: { display: 'block', flex: 'none' } },
+        h('path', { d: 'M1.8 2.3h8.4v2.1H1.8z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.1, 'stroke-linejoin': 'round' }),
+        h('path', { d: 'M2.7 4.4v5.1h6.6V4.4M5.1 6.3h1.8', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.1,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round' }),
+      )
+    }
+
     function Styles() {
       return h('style', null, `
         /* Typography follows the Web shell: page heading 16/600 primary, card titles 13.5/600,
            body 13, secondary meta 12, tertiary micro-text 11.5 — with the shell's radius tokens. */
-        .scz-page { display: flex; flex-direction: column; gap: 10px; }
+        .scz-page { display: flex; flex-direction: column; gap: 12px; }
         .scz-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 2px 0; }
         .scz-page-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;
           color: var(--dsw-alias-label-primary); }
         .scz-page-sub { margin-top: 2px; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
         .scz-card { background: var(--dsw-alias-bg-layer-1); border: 0.5px solid var(--dsw-alias-border-l2);
-          border-radius: var(--dsw-radius-lg, 12px); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+          border-radius: var(--dsw-radius-md, 8px); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
         .scz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
         .scz-card-title { font-size: 13.5px; font-weight: 600; line-height: 20px; color: var(--dsw-alias-label-primary); }
         .scz-card-title .scz-count { color: var(--dsw-alias-label-secondary); font-weight: 500; font-variant-numeric: tabular-nums; }
         .scz-card-hint { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary); }
         .scz-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         /* The session list keeps its own scroll area so the card height stays
-           bounded and the junk card below it never gets pushed away. */
+           bounded no matter how many workspaces or sessions the scan finds. */
         .scz-list { max-height: 48vh; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
           --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
         .scz-chips { display: flex; gap: 6px; flex-wrap: wrap; }
         .scz-chip { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
-          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 1px 9px; }
+          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm, 6px); padding: 1px 9px; }
         .scz-chip strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
         .scz-btn { appearance: none; border: 0.5px solid var(--dsw-alias-border-l2); background: var(--dsw-alias-bg-layer-2);
-          color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-md, 8px); padding: 5px 11px; font-size: 12px; cursor: pointer; }
+          color: var(--dsw-alias-label-primary); border-radius: var(--dsw-radius-sm, 6px); padding: 5px 11px; font-size: 12px; cursor: pointer; }
         .scz-btn:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); }
         .scz-btn:disabled { opacity: 0.45; cursor: default; }
         .scz-btn.armed, .scz-btn-danger { border-color: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-state-error-primary); }
         .scz-btn.armed { background: var(--dsw-alias-state-error-primary); color: var(--dsw-alias-bg-overlay); }
         .scz-ctl { background: var(--dsw-alias-bg-layer-2); color: var(--dsw-alias-label-primary);
-          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-md, 8px);
+          border: 0.5px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-sm, 6px);
           padding: 5px 8px; font-size: 12.5px; }
         .scz-input { min-width: 180px; }
         .scz-input::placeholder { color: var(--dsw-alias-label-tertiary); }
-        .scz-group { margin-top: 2px; }
-        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px);
-          cursor: pointer; }
+        /* Custom dropdown arrow with a comfortable gutter from the border. */
+        .scz-select { position: relative; display: inline-flex; }
+        .scz-select .scz-ctl { appearance: none; -webkit-appearance: none; padding-right: 26px; }
+        .scz-select-icon { position: absolute; right: 9px; top: 50%; transform: translateY(-50%);
+          pointer-events: none; color: var(--dsw-alias-label-tertiary); display: block; }
+        .scz-btn:focus-visible, .scz-ctl:focus-visible, .scz-caret:focus-visible, .scz-check:focus-visible {
+          outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 60%, transparent); outline-offset: 1px; }
+        .scz-group + .scz-group { margin-top: 6px; }
+        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px; cursor: pointer;
+          position: sticky; top: 0; z-index: 1; background: var(--dsw-alias-bg-layer-1); }
         .scz-group-head:hover { background: var(--dsw-alias-bg-layer-2); }
         .scz-caret { appearance: none; border: 0; background: none; padding: 0; width: 16px; height: 16px; flex: none;
-          display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; margin-right: -4px;
-          color: var(--dsw-alias-label-tertiary); font-size: 10px; cursor: pointer; }
+          display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; margin-right: -5px;
+          color: var(--dsw-alias-label-secondary); cursor: pointer; }
+        .scz-caret svg { display: block; transition: transform 0.12s ease; }
+        .scz-caret.closed svg { transform: rotate(-90deg); }
         .scz-caret:hover { color: var(--dsw-alias-label-primary); }
-        .scz-group-head .scz-path { margin-left: auto; opacity: 0.85; }
+        .scz-group-head:hover .scz-caret { color: var(--dsw-alias-label-secondary); }
+        .scz-group-head .scz-path { margin-left: auto; }
         .scz-group-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
         .scz-group-head .scz-path + .scz-group-actions { margin-left: 8px; }
         /* The deletion prompt is a warn-tinted callout between the group head
@@ -251,7 +305,7 @@ window.__ModuleLoader__.load({
            share the left column (truncating, never wrapping); the actions
            column stays pinned right however narrow the card gets. */
         .scz-ws-confirm { display: flex; align-items: center; gap: 10px; margin: 3px 6px 5px; padding: 8px 12px;
-          background: var(--dsw-alias-state-warn-tertiary); border-radius: var(--dsw-radius-md, 8px);
+          background: var(--dsw-alias-state-warn-tertiary); border-radius: var(--dsw-radius-sm, 6px);
           font-size: 12px; color: var(--dsw-alias-label-primary); }
         .scz-ws-msg { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
         .scz-ws-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 6px; }
@@ -259,10 +313,17 @@ window.__ModuleLoader__.load({
         .scz-ws-files .scz-path { max-width: 300px; }
         .scz-group-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary);
           min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .scz-group-tree { margin-left: 8px; padding-left: 8px; border-left: 0.5px solid var(--dsw-alias-border-l2);
+        .scz-group-meta { font-size: 11px; line-height: 16px; color: var(--dsw-alias-label-tertiary);
+          white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+        /* The guide rail sits under the caret centre (head padding 6px + half
+           the 16px caret box = 14px); rows then read ~10px deeper than the
+           workspace checkbox on both desktop and mobile. */
+        .scz-group-tree { margin-left: 14px; padding-left: 6px; border-left: 0.5px solid var(--dsw-alias-border-l2);
           display: flex; flex-direction: column; gap: 1px; }
-        .scz-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px); cursor: pointer; }
+        .scz-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--dsw-radius-sm, 6px); cursor: pointer; }
         .scz-row:hover { background: var(--dsw-alias-bg-layer-2); }
+        .scz-row:has(.scz-check:checked) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
+        .scz-row:has(.scz-check:checked):hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent); }
         .scz-tree-arm { width: 8px; flex: none; text-align: center; font-size: 11px;
           color: var(--dsw-alias-label-tertiary); user-select: none; }
         .scz-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -271,25 +332,46 @@ window.__ModuleLoader__.load({
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .scz-row-meta { font-size: 11.5px; line-height: 16px; color: var(--dsw-alias-label-secondary);
           font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .scz-badge { flex: none; font-size: 10.5px; line-height: 15px; font-weight: 600; border-radius: 999px;
-          padding: 0 5px; margin-left: 3px; border: 1px solid transparent; }
-        .scz-badge-archived { color: var(--dsw-alias-state-idle-primary); border-color: var(--dsw-alias-state-idle-primary);
-          background: color-mix(in srgb, var(--dsw-alias-state-idle-primary) 15%, transparent); }
-        .scz-badge-pinned { color: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary);
-          background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); }
-        .scz-badge-sub { color: var(--dsw-alias-label-secondary); border-color: var(--dsw-alias-border-l2);
-          background: var(--dsw-alias-bg-layer-2); }
-        .scz-badge-queued { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2);
-          background: var(--dsw-alias-bg-layer-2); }
-        .scz-btn-mini { flex: none; padding: 2px 7px; font-size: 11px; border-radius: var(--dsw-radius-sm, 6px); }
+        /* Right-aligned tabular columns make the list read as a table, not prose. */
+        .scz-row-side { flex: none; display: flex; align-items: baseline; gap: 8px;
+          font-size: 12px; font-variant-numeric: tabular-nums; }
+        .scz-row-size { min-width: 48px; text-align: right; color: var(--dsw-alias-label-secondary); }
+        .scz-row-time { min-width: 96px; text-align: right; color: var(--dsw-alias-label-tertiary); }
+        /* Soft chips with transparent fills (they sit on row hover and
+           selection tints). Archived uses label tones mixed toward the card:
+           the idle token is a status-dot grey, illegible as small text. */
+        .scz-badge { flex: none; display: inline-flex; align-items: center; gap: 3px;
+          font-size: 10.5px; line-height: 14px; font-weight: 600; border-radius: var(--dsw-radius-sm, 6px);
+          padding: 2px 4px; margin-left: 4px; border: 0.5px solid transparent; }
+        .scz-badge-archived { color: color-mix(in srgb, var(--dsw-alias-label-tertiary) 72%, #fff);
+          background: color-mix(in srgb, var(--dsw-alias-label-secondary) 8%, transparent);
+          border-color: color-mix(in srgb, var(--dsw-alias-label-secondary) 24%, transparent); }
+        .scz-badge-pinned { color: var(--dsw-alias-brand-primary);
+          background: color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent);
+          border-color: color-mix(in srgb, var(--dsw-alias-brand-primary) 40%, transparent); }
+        .scz-badge-sub { color: var(--dsw-alias-label-tertiary);
+          background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent); }
+        /* Queued means "a deletion is pending": warn hue carries that promise. */
+        .scz-badge-queued { color: var(--dsw-alias-state-warn-primary);
+          background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 13%, transparent);
+          border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent); }
+        .scz-btn-mini { flex: none; padding: 2px 8px; font-size: 11px; border-radius: 4px; }
+        /* Ghost buttons: always outlined and secondary-toned — clearly present,
+           hover carries the intent (brand by default, red for destructive). */
+        .scz-btn-ghost { display: inline-flex; align-items: center; gap: 4px; background: transparent;
+          border-color: var(--dsw-alias-border-l2); color: var(--dsw-alias-label-secondary); }
+        .scz-btn-ghost:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary); }
+        .scz-btn-danger-ghost:hover:not(:disabled) { border-color: var(--dsw-alias-state-error-primary);
+          color: var(--dsw-alias-state-error-primary);
+          background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, transparent); }
         .scz-check { accent-color: var(--dsw-alias-brand-primary); width: 13px; height: 13px; flex: none; }
         .scz-cache-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; font-size: 13px;
-          color: var(--dsw-alias-label-primary); border-radius: 8px; }
+          color: var(--dsw-alias-label-primary); border-radius: 6px; }
         .scz-cache-row:hover { background: var(--dsw-alias-bg-layer-2); }
         .scz-cache-name { flex: 1; min-width: 0; }
         .scz-cache-size { font-size: 12px; color: var(--dsw-alias-label-secondary); font-variant-numeric: tabular-nums; }
         .scz-cache-readonly { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
-        .scz-banner { border-radius: var(--dsw-radius-md, 8px); padding: 7px 10px; font-size: 12.5px; line-height: 18px;
+        .scz-banner { border-radius: var(--dsw-radius-sm, 6px); padding: 7px 10px; font-size: 12.5px; line-height: 18px;
           border: 0.5px solid var(--dsw-alias-border-l1); }
         .scz-banner-ok { color: var(--dsw-alias-state-success-primary); border-color: var(--dsw-alias-state-success-primary); }
         .scz-banner-warn { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
@@ -311,10 +393,15 @@ window.__ModuleLoader__.load({
           .scz-head { gap: 6px; }
           .scz-input { min-width: 0; width: 100%; }
           .scz-group-head .scz-path { display: none; }
+          /* display:none still matches "+", so the desktop 8px rule would keep
+             pinning actions next to the name — restore the auto push instead. */
+          .scz-group-head .scz-path + .scz-group-actions { margin-left: auto; }
           .scz-ws-files .scz-path { max-width: 40vw; }
-          .scz-group-tree { margin-left: 8px; padding-left: 8px; }
           .scz-tree-arm { display: none; }
           .scz-row { gap: 5px; }
+          .scz-row-side { gap: 6px; }
+          .scz-row-size { min-width: 0; }
+          .scz-row-time { min-width: 0; }
           .scz-bar { flex-wrap: wrap; }
           .scz-chip { padding: 1px 7px; }
         }
@@ -604,7 +691,7 @@ window.__ModuleLoader__.load({
           const queued = deferredSet.has(s.id)
           return h('div', {
             className: 'scz-row', key: s.id, onClick: () => toggle(s.id),
-            title: heldRow ? t('heldHint') : (s.cwd ?? undefined),
+            title: heldRow ? t('heldHint') : (s.title ? s.cwd : s.id) ?? undefined,
           },
             h('span', { className: 'scz-tree-arm', 'aria-hidden': true }, s.parentSession ? '└' : ''),
             h('input', {
@@ -616,19 +703,20 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scz-row-name' },
               h('div', { className: 'scz-row-title' },
                 h('span', { className: 'scz-row-text' }, s.title || shortId(s.id)),
-                s.archived ? badge('archived', 'scz-badge-archived') : null,
+                s.archived ? h('span', { className: 'scz-badge scz-badge-archived' }, h(ArchiveGlyph), t('archived')) : null,
                 s.pinned ? badge('pinned', 'scz-badge-pinned') : null,
                 s.origin === 'subagent' ? badge('subagent', 'scz-badge-sub') : null,
                 queued ? badge('queuedBadge', 'scz-badge-queued') : null,
               ),
-              h('div', { className: 'scz-row-meta' },
-                s.sizeBytes === null ? t('unknownSize') : formatBytes(s.sizeBytes),
-                ' · ', friendlyTime(s.updatedAt),
-                s.cwd ? ' · ' + s.cwd : '',
-              ),
+            ),
+            // One scannable line per session: size and time sit in right-aligned
+            // tabular columns; the working path stays available as the row tooltip.
+            h('span', { className: 'scz-row-side' },
+              h('span', { className: 'scz-row-size' }, s.sizeBytes === null ? t('unknownSize') : formatBytes(s.sizeBytes)),
+              h('span', { className: 'scz-row-time' }, friendlyTime(s.updatedAt)),
             ),
             queued ? h('button', {
-              className: 'scz-btn scz-btn-mini', onClick: e => { e.stopPropagation(); void unqueue(s.id) },
+              className: 'scz-btn scz-btn-mini scz-btn-ghost', onClick: e => { e.stopPropagation(); void unqueue(s.id) },
             }, t('cancelQueue')) : null,
           )
         }
@@ -651,9 +739,9 @@ window.__ModuleLoader__.load({
               const some = ids.some(id => selected.has(id))
               return h('div', { className: 'scz-group-head', onClick: () => toggleCollapse(ws.id) },
                 h('button', {
-                  className: 'scz-caret', 'aria-expanded': open, 'aria-label': ws.title,
+                  className: 'scz-caret' + (open ? '' : ' closed'), 'aria-expanded': open, 'aria-label': ws.title,
                   onClick: e => { e.stopPropagation(); toggleCollapse(ws.id) },
-                }, open ? '▾' : '▸'),
+                }, h(CaretGlyph)),
                 h('input', {
                   className: 'scz-check', type: 'checkbox', checked: all,
                   disabled: busy !== null || ids.length === 0,
@@ -662,8 +750,8 @@ window.__ModuleLoader__.load({
                   onChange: () => toggleGroup(group.sessions), 'aria-label': ws.title,
                 }),
                 h('span', { className: 'scz-group-name' }, ws.title),
-                h('span', { className: 'scz-row-meta' },
-                  ws.sessionCount + (ws.pathExists ? '' : ' · ' + t('missing')),
+                h('span', { className: 'scz-group-meta' },
+                  fmt('wsCount', { n: ws.sessionCount }) + (ws.pathExists ? '' : ' · ' + t('missing')),
                   ' · ' + formatBytes(ws.sessionBytes)),
                 hasPath ? h('span', { className: 'scz-path', title: ws.path }, tildePath(ws.path)) : null,
                 h('span', { className: 'scz-group-actions', onClick: stopPropagation },
@@ -671,11 +759,11 @@ window.__ModuleLoader__.load({
                     ? h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
                         badge('queuedBadge', 'scz-badge-queued'),
                         h('button', {
-                          className: 'scz-btn scz-btn-mini', disabled: busy !== null,
+                          className: 'scz-btn scz-btn-mini scz-btn-ghost', disabled: busy !== null,
                           onClick: () => void unqueueWorkspace(ws.id),
                         }, t('cancelQueue')))
                     : h('button', {
-                        className: 'scz-btn scz-btn-mini',
+                        className: 'scz-btn scz-btn-mini scz-btn-ghost scz-btn-danger-ghost',
                         disabled: busy !== null,
                         onClick: () => setWsConfirm({
                           id: ws.id,
@@ -683,7 +771,7 @@ window.__ModuleLoader__.load({
                           path: ws.pathExists && hasPath ? ws.path : null,
                           withFiles: false,
                         }),
-                      }, t('deleteWorkspace')),
+                      }, h(TrashGlyph), t('deleteWorkspace')),
                 ),
               )
             })(),
@@ -774,22 +862,28 @@ window.__ModuleLoader__.load({
             h('div', { className: 'scz-head' },
               h('div', { className: 'scz-card-title' }, t('sessionsTitle')),
               h('div', { className: 'scz-controls' },
-                h('select', {
-                  className: 'scz-ctl', value: workspaceFilter, 'aria-label': t('workspaces'),
-                  onChange: e => { disarm(); setWorkspaceFilter(e.target.value); setSelected(new Set()) },
-                },
-                  h('option', { value: 'all' }, t('allWorkspaces')),
-                  ...(report?.workspaces ?? []).map(ws => h('option', { key: ws.id, value: ws.id },
-                    ws.title + (ws.pathExists ? '' : ' (' + t('missing') + ')')
-                    + ' · ' + ws.sessionCount + ' · ' + formatBytes(ws.sessionBytes))),
+                h('span', { className: 'scz-select' },
+                  h('select', {
+                    className: 'scz-ctl', value: workspaceFilter, 'aria-label': t('workspaces'),
+                    onChange: e => { disarm(); setWorkspaceFilter(e.target.value); setSelected(new Set()) },
+                  },
+                    h('option', { value: 'all' }, t('allWorkspaces')),
+                    ...(report?.workspaces ?? []).map(ws => h('option', { key: ws.id, value: ws.id },
+                      ws.title + (ws.pathExists ? '' : ' (' + t('missing') + ')')
+                      + ' · ' + ws.sessionCount + ' · ' + formatBytes(ws.sessionBytes))),
+                  ),
+                  h(ChevronGlyph),
                 ),
-                h('select', {
-                  className: 'scz-ctl', value: sortMode, 'aria-label': t('sortBy'),
-                  onChange: e => setSortMode(e.target.value),
-                },
-                  h('option', { value: 'time' }, t('sortTime')),
-                  h('option', { value: 'size' }, t('sortSize')),
-                  h('option', { value: 'title' }, t('sortTitle')),
+                h('span', { className: 'scz-select' },
+                  h('select', {
+                    className: 'scz-ctl', value: sortMode, 'aria-label': t('sortBy'),
+                    onChange: e => setSortMode(e.target.value),
+                  },
+                    h('option', { value: 'time' }, t('sortTime')),
+                    h('option', { value: 'size' }, t('sortSize')),
+                    h('option', { value: 'title' }, t('sortTitle')),
+                  ),
+                  h(ChevronGlyph),
                 ),
                 h('input', {
                   className: 'scz-ctl scz-input', type: 'search', value: titleFilter,

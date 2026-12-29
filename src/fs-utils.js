@@ -8,7 +8,7 @@
 
 import { readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { isAbsolute, join, parse, relative, sep } from 'node:path'
 
 /** A `*.tmp` file younger than this may belong to an in-flight write. */
 const TMP_STALE_MS = 60 * 60 * 1000
@@ -23,27 +23,41 @@ export function dataHome() {
   return value && value.length > 0 ? value : join(homedir(), '.dsh')
 }
 
+/** Whether `dir` is `target` itself or one of its ancestors (platform separators). */
+function contains(dir, target) {
+  const rel = relative(dir, target)
+  return rel === '' || (rel !== '..' && !rel.startsWith('..' + sep) && !isAbsolute(rel))
+}
+
+/** Trim trailing separators without eating a filesystem root (`/`, `C:\`, a UNC root). */
+function trimTrailing(path) {
+  let end = path.length
+  while (end > 1 && /[\\/]/.test(path[end - 1]) && !/[A-Za-z]:$/.test(path.slice(0, end - 1))) end -= 1
+  return path.slice(0, end)
+}
+
 /**
  * Whether a workspace main directory may be removed as part of a with-files
  * workspace deletion. Refuses anything the user cannot have meant to throw
  * away: non-absolute paths, the filesystem root, the home directory or one of
  * its ancestors, the DSH data root or a directory containing it, and the
  * directory this very process is working in (its live agents hold files here).
+ * Answers in native path terms: `C:\Users\...` roots and separators are
+ * judged like their POSIX counterparts, so the guard works on any platform.
  * @returns a refusal reason, or `null` when the directory is safe to delete.
  */
 export function safeWorkspaceDirectory(path, home) {
-  if (typeof path !== 'string' || !path.startsWith('/')) return 'not a local absolute path'
-  const norm = path.length > 1 ? path.replace(/\/+$/, '') : path
-  if (norm === '/') return 'the filesystem root'
+  if (typeof path !== 'string' || !isAbsolute(path)) return 'not a local absolute path'
+  const norm = trimTrailing(path)
+  if (norm === parse(norm).root) return 'the filesystem root'
   const homeDir = homedir()
   if (norm === homeDir) return 'the home directory'
-  if (homeDir.startsWith(norm + '/')) return 'a directory containing the home directory'
-  const dataRoot = home.length > 1 ? home.replace(/\/+$/, '') : home
-  if (norm === dataRoot || norm.startsWith(dataRoot + '/') || dataRoot.startsWith(norm + '/')) {
-    return 'inside the DSH data root'
-  }
-  const cwd = process.cwd()
-  if (cwd === norm || cwd.startsWith(norm + '/')) return 'this DSH process is working inside it'
+  if (contains(norm, homeDir)) return 'a directory containing the home directory'
+  const dataRoot = trimTrailing(home)
+  if (norm === dataRoot) return 'the DSH data root'
+  if (contains(dataRoot, norm)) return 'inside the DSH data root'
+  if (contains(norm, dataRoot)) return 'a directory containing the DSH data root'
+  if (contains(norm, process.cwd())) return 'this DSH process is working inside it'
   return null
 }
 

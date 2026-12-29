@@ -31,7 +31,7 @@ window.__ModuleLoader__.load({
       deleteWorkspace: 'Delete workspace',
       wsConfirmTitle: 'Delete workspace "{name}"?',
       wsWithFilesPrefix: 'also delete local files in',
-      wsConfirm: 'Delete',
+      wsConfirm: 'Confirm',
       wsCancel: 'Cancel',
       resultWorkspaces: 'Deleted {n} workspaces.',
       wsQueuedNote: '{n} workspace(s) had held sessions — queued to the next DSH start.',
@@ -49,7 +49,7 @@ window.__ModuleLoader__.load({
       attachmentsStore: 'Attachment object store',
       readonly: 'read-only',
       clean: 'Clean',
-      cleanAllJunk: 'Clean all junk',
+      cleanAllJunk: 'Clean all',
       cleanNothing: 'nothing to clean',
       working: 'Working…',
       resultFiles: 'Removed {files} items, freed {bytes}.',
@@ -73,7 +73,6 @@ window.__ModuleLoader__.load({
       queuedBadge: 'queued',
       queuedNote: '{n} were held by this DSH process — queued and deleted automatically at the next DSH start.',
       cancelQueue: 'Cancel queue',
-      restartNote: 'Deletes apply instantly. Sessions held by this process (previously opened in a page) are queued when deleted and removed automatically at the next DSH start - cancel per row.',
       unknownSize: 'size unknown',
       today: 'Today',
       yesterday: 'Yesterday',
@@ -105,7 +104,7 @@ window.__ModuleLoader__.load({
       deleteWorkspace: '删除工作区',
       wsConfirmTitle: '删除工作区「{name}」？',
       wsWithFilesPrefix: '同时删除本地文件',
-      wsConfirm: '确认删除',
+      wsConfirm: '确定',
       wsCancel: '取消',
       resultWorkspaces: '已删除 {n} 个工作区。',
       wsQueuedNote: '{n} 个工作区内有被占用的会话——已排队，下次 DSH 启动时自动删除。',
@@ -123,7 +122,7 @@ window.__ModuleLoader__.load({
       attachmentsStore: '附件对象库',
       readonly: '只读',
       clean: '清理',
-      cleanAllJunk: '一键清理垃圾',
+      cleanAllJunk: '一键清理',
       cleanNothing: '无垃圾可清理',
       working: '处理中…',
       resultFiles: '已删除 {files} 项，释放 {bytes}。',
@@ -147,7 +146,6 @@ window.__ModuleLoader__.load({
       queuedBadge: '已排队',
       queuedNote: '另有 {n} 个被当前 DSH 进程持有——已排队，下次 DSH 启动时自动删除。',
       cancelQueue: '取消排队',
-      restartNote: '删除即时生效。被当前进程占用的会话（曾在页面打开过）删除时会自动排队，在下次 DSH 启动时自动执行，可在行上取消排队。',
       unknownSize: '大小未知',
       today: '今天',
       yesterday: '昨天',
@@ -189,6 +187,19 @@ window.__ModuleLoader__.load({
       )
     }
 
+    /** Small warning triangle marking the workspace-deletion prompt. */
+    function WarnGlyph({ size }) {
+      const stroke = 'var(--dsw-alias-state-warn-primary)'
+      return h('svg', {
+        viewBox: '0 0 16 16', width: size, height: size, 'aria-hidden': true,
+        style: { display: 'block', flex: 'none' },
+      },
+        h('path', { d: 'M8 2.2 14.8 14H1.2L8 2.2z', fill: 'none', stroke, 'stroke-width': 1.3, 'stroke-linejoin': 'round' }),
+        h('path', { d: 'M8 6.4v3.1', stroke, 'stroke-width': 1.3, 'stroke-linecap': 'round' }),
+        h('circle', { cx: 8, cy: 11.8, r: 0.75, fill: stroke }),
+      )
+    }
+
     function Styles() {
       return h('style', null, `
         /* Typography follows the Web shell: page heading 16/600 primary, card titles 13.5/600,
@@ -205,6 +216,10 @@ window.__ModuleLoader__.load({
         .scz-card-title .scz-count { color: var(--dsw-alias-label-secondary); font-weight: 500; font-variant-numeric: tabular-nums; }
         .scz-card-hint { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary); }
         .scz-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        /* The session list keeps its own scroll area so the card height stays
+           bounded and the junk card below it never gets pushed away. */
+        .scz-list { max-height: 48vh; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
+          --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
         .scz-chips { display: flex; gap: 6px; flex-wrap: wrap; }
         .scz-chip { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
           border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 999px; padding: 1px 9px; }
@@ -221,17 +236,30 @@ window.__ModuleLoader__.load({
         .scz-input { min-width: 180px; }
         .scz-input::placeholder { color: var(--dsw-alias-label-tertiary); }
         .scz-group { margin-top: 2px; }
-        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px); }
+        .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px);
+          cursor: pointer; }
+        .scz-group-head:hover { background: var(--dsw-alias-bg-layer-2); }
+        .scz-caret { appearance: none; border: 0; background: none; padding: 0; width: 16px; height: 16px; flex: none;
+          display: inline-flex; align-items: center; justify-content: center; border-radius: 4px; margin-right: -4px;
+          color: var(--dsw-alias-label-tertiary); font-size: 10px; cursor: pointer; }
+        .scz-caret:hover { color: var(--dsw-alias-label-primary); }
         .scz-group-head .scz-path { margin-left: auto; opacity: 0.85; }
         .scz-group-actions { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; }
         .scz-group-head .scz-path + .scz-group-actions { margin-left: 8px; }
-        .scz-ws-confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 8px;
-          font-size: 12px; color: var(--dsw-alias-label-secondary); }
-        .scz-ws-files { display: flex; align-items: center; gap: 5px; min-width: 0; }
+        /* The deletion prompt is a warn-tinted callout between the group head
+           and the tree — unmistakably not a session row. Question and options
+           share the left column (truncating, never wrapping); the actions
+           column stays pinned right however narrow the card gets. */
+        .scz-ws-confirm { display: flex; align-items: center; gap: 10px; margin: 3px 6px 5px; padding: 8px 12px;
+          background: var(--dsw-alias-state-warn-tertiary); border-radius: var(--dsw-radius-md, 8px);
+          font-size: 12px; color: var(--dsw-alias-label-primary); }
+        .scz-ws-msg { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+        .scz-ws-actions { flex: none; margin-left: auto; display: flex; align-items: center; gap: 6px; }
+        .scz-ws-files { display: flex; align-items: center; gap: 5px; min-width: 0; color: var(--dsw-alias-label-secondary); }
         .scz-ws-files .scz-path { max-width: 300px; }
         .scz-group-name { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary);
           min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .scz-group-tree { margin-left: 4px; padding-left: 6px; border-left: 0.5px solid var(--dsw-alias-border-l2);
+        .scz-group-tree { margin-left: 8px; padding-left: 8px; border-left: 0.5px solid var(--dsw-alias-border-l2);
           display: flex; flex-direction: column; gap: 1px; }
         .scz-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--dsw-radius-md, 8px); cursor: pointer; }
         .scz-row:hover { background: var(--dsw-alias-bg-layer-2); }
@@ -239,9 +267,9 @@ window.__ModuleLoader__.load({
           color: var(--dsw-alias-label-tertiary); user-select: none; }
         .scz-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
         .scz-row-title { display: flex; align-items: center; min-width: 0; }
-        .scz-row-text { font-size: 13px; line-height: 19px; color: var(--dsw-alias-label-primary); min-width: 0;
+        .scz-row-text { font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-primary); min-width: 0;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .scz-row-meta { font-size: 12px; line-height: 17px; color: var(--dsw-alias-label-secondary);
+        .scz-row-meta { font-size: 11.5px; line-height: 16px; color: var(--dsw-alias-label-secondary);
           font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .scz-badge { flex: none; font-size: 10.5px; line-height: 15px; font-weight: 600; border-radius: 999px;
           padding: 0 5px; margin-left: 3px; border: 1px solid transparent; }
@@ -254,8 +282,6 @@ window.__ModuleLoader__.load({
         .scz-badge-queued { color: var(--dsw-alias-label-primary); border-color: var(--dsw-alias-border-l2);
           background: var(--dsw-alias-bg-layer-2); }
         .scz-btn-mini { flex: none; padding: 2px 7px; font-size: 11px; border-radius: var(--dsw-radius-sm, 6px); }
-        .scz-note { font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary);
-          border-top: 0.5px dashed var(--dsw-alias-border-l2); padding-top: 7px; margin-top: 4px; }
         .scz-check { accent-color: var(--dsw-alias-brand-primary); width: 13px; height: 13px; flex: none; }
         .scz-cache-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; font-size: 13px;
           color: var(--dsw-alias-label-primary); border-radius: 8px; }
@@ -281,11 +307,12 @@ window.__ModuleLoader__.load({
           .scz-page { gap: 8px; }
           .scz-page-title { font-size: 15px; }
           .scz-card { padding: 10px 12px; }
+          .scz-list { max-height: 55vh; }
           .scz-head { gap: 6px; }
           .scz-input { min-width: 0; width: 100%; }
           .scz-group-head .scz-path { display: none; }
           .scz-ws-files .scz-path { max-width: 40vw; }
-          .scz-group-tree { margin-left: 2px; padding-left: 5px; }
+          .scz-group-tree { margin-left: 8px; padding-left: 8px; }
           .scz-tree-arm { display: none; }
           .scz-row { gap: 5px; }
           .scz-bar { flex-wrap: wrap; }
@@ -395,6 +422,7 @@ window.__ModuleLoader__.load({
         const [selected, setSelected] = React.useState(() => new Set())
         const [armed, setArmed] = React.useState(null)
         const [wsConfirm, setWsConfirm] = React.useState(null)
+        const [collapsed, setCollapsed] = React.useState(() => new Set())
         const armTimer = React.useRef(null)
         const noticeTimer = React.useRef(null)
         const controllers = React.useRef(new Set())
@@ -487,6 +515,15 @@ window.__ModuleLoader__.load({
           setSelected(next)
         }, [])
 
+        const toggleCollapse = React.useCallback(id => {
+          setCollapsed(prev => {
+            const next = new Set(prev)
+            if (next.has(id)) next.delete(id)
+            else next.add(id)
+            return next
+          })
+        }, [])
+
         const query = titleFilter.trim().toLowerCase()
         const matches = s => query === ''
           || String(s.title ?? '').toLowerCase().includes(query)
@@ -503,7 +540,6 @@ window.__ModuleLoader__.load({
             : report.workspaces.filter(ws => ws.id === workspaceFilter))
             .map(ws => ({ ws, sessions: sortSessions(ws.sessions.filter(matches)) }))
         const hasGroups = visibleGroups.some(group => group.sessions.length > 0 || group.ws.sessionCount === 0)
-        const heldVisible = visibleGroups.reduce((total, group) => total + group.sessions.filter(s => s.held).length, 0)
         const selectedCount = selected.size
         const selectedBytes = report === null ? 0 : report.workspaces.reduce((total, ws) =>
           total + ws.sessions.reduce((sum, s) => sum + (selected.has(s.id) ? s.sizeBytes ?? 0 : 0), 0), 0)
@@ -607,16 +643,22 @@ window.__ModuleLoader__.load({
           const ws = group.ws
           const queuedWs = deferredWsSet.has(ws.id)
           const hasPath = typeof ws.path === 'string' && ws.path.length > 0
+          const open = !collapsed.has(ws.id)
           return h('div', { className: 'scz-group', key: ws.id },
             (() => {
               const ids = group.sessions.map(s => s.id)
               const all = ids.length > 0 && ids.every(id => selected.has(id))
               const some = ids.some(id => selected.has(id))
-              return h('div', { className: 'scz-group-head' },
+              return h('div', { className: 'scz-group-head', onClick: () => toggleCollapse(ws.id) },
+                h('button', {
+                  className: 'scz-caret', 'aria-expanded': open, 'aria-label': ws.title,
+                  onClick: e => { e.stopPropagation(); toggleCollapse(ws.id) },
+                }, open ? '▾' : '▸'),
                 h('input', {
                   className: 'scz-check', type: 'checkbox', checked: all,
                   disabled: busy !== null || ids.length === 0,
                   ref: el => { if (el) el.indeterminate = some && !all },
+                  onClick: stopPropagation,
                   onChange: () => toggleGroup(group.sessions), 'aria-label': ws.title,
                 }),
                 h('span', { className: 'scz-group-name' }, ws.title),
@@ -624,7 +666,7 @@ window.__ModuleLoader__.load({
                   ws.sessionCount + (ws.pathExists ? '' : ' · ' + t('missing')),
                   ' · ' + formatBytes(ws.sessionBytes)),
                 hasPath ? h('span', { className: 'scz-path', title: ws.path }, tildePath(ws.path)) : null,
-                h('span', { className: 'scz-group-actions' },
+                h('span', { className: 'scz-group-actions', onClick: stopPropagation },
                   queuedWs
                     ? h('span', { style: { display: 'flex', alignItems: 'center', gap: 4, minWidth: 0 } },
                         badge('queuedBadge', 'scz-badge-queued'),
@@ -645,26 +687,31 @@ window.__ModuleLoader__.load({
                 ),
               )
             })(),
-            wsConfirm !== null && wsConfirm.id === ws.id ? h('div', { className: 'scz-ws-confirm' },
-              h('span', { style: { flex: 'none' } }, fmt('wsConfirmTitle', { name: wsConfirm.title })),
-              wsConfirm.path === null ? null : h('label', { className: 'scz-ws-files' },
-                h('input', {
-                  className: 'scz-check', type: 'checkbox', checked: wsConfirm.withFiles,
-                  onChange: e => setWsConfirm(prev => prev === null ? prev : { ...prev, withFiles: e.target.checked }),
-                }),
-                h('span', { style: { flex: 'none' } }, t('wsWithFilesPrefix')),
-                h('span', { className: 'scz-path', title: wsConfirm.path }, wsConfirm.path),
+            open && wsConfirm !== null && wsConfirm.id === ws.id ? h('div', { className: 'scz-ws-confirm', onClick: stopPropagation },
+              h(WarnGlyph, { size: 14 }),
+              h('div', { className: 'scz-ws-msg' },
+                h('span', null, fmt('wsConfirmTitle', { name: wsConfirm.title })),
+                wsConfirm.path === null ? null : h('label', { className: 'scz-ws-files' },
+                  h('input', {
+                    className: 'scz-check', type: 'checkbox', checked: wsConfirm.withFiles,
+                    onChange: e => setWsConfirm(prev => prev === null ? prev : { ...prev, withFiles: e.target.checked }),
+                  }),
+                  h('span', { style: { flex: 'none' } }, t('wsWithFilesPrefix')),
+                  h('span', { className: 'scz-path', title: wsConfirm.path }, wsConfirm.path),
+                ),
               ),
-              h('button', {
-                className: 'scz-btn scz-btn-mini scz-btn-danger',
-                onClick: () => removeWorkspace(wsConfirm),
-              }, t('wsConfirm')),
-              h('button', { className: 'scz-btn scz-btn-mini', onClick: () => setWsConfirm(null) }, t('wsCancel')),
+              h('span', { className: 'scz-ws-actions' },
+                h('button', {
+                  className: 'scz-btn scz-btn-mini scz-btn-danger',
+                  onClick: () => removeWorkspace(wsConfirm),
+                }, t('wsConfirm')),
+                h('button', { className: 'scz-btn scz-btn-mini', onClick: () => setWsConfirm(null) }, t('wsCancel')),
+              ),
             ) : null,
-            h('div', { className: 'scz-group-tree' },
+            open ? h('div', { className: 'scz-group-tree' },
               group.sessions.length > 0
                 ? group.sessions.map(sessionRow)
-                : h('div', { className: 'scz-empty' }, t('noSessions'))),
+                : h('div', { className: 'scz-empty' }, t('noSessions'))) : null,
           )
         }
 
@@ -751,10 +798,10 @@ window.__ModuleLoader__.load({
                 }),
               ),
             ),
-            loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning'))
-              : !hasGroups ? h('div', { className: 'scz-empty' }, query !== '' ? t('noMatch') : t('noSessions'))
-                : h('div', null, ...visibleGroups.map(groupBlock)),
-            heldVisible > 0 ? h('div', { className: 'scz-note' }, t('restartNote')) : null,
+            h('div', { className: 'scz-list' },
+              loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning'))
+                : !hasGroups ? h('div', { className: 'scz-empty' }, query !== '' ? t('noMatch') : t('noSessions'))
+                  : visibleGroups.map(groupBlock)),
             selectedCount > 0 && busy === null ? h('div', { className: 'scz-bar' },
               h('span', { className: 'scz-bar-text' }, fmt('selectedBar', { n: selectedCount, bytes: formatBytes(selectedBytes) })),
               heldSelected > 0 ? h('span', { className: 'scz-bar-hint' }, fmt('selectedQueueHint', { n: heldSelected })) : null,
@@ -772,11 +819,8 @@ window.__ModuleLoader__.load({
 
           h('div', { className: 'scz-card' },
             h('div', { className: 'scz-head' },
-              h('div', null,
-                h('div', { className: 'scz-card-title' }, t('junkTitle'),
-                  report === null ? null : h('span', { className: 'scz-count' }, ' · ' + junkCount)),
-                h('div', { className: 'scz-card-hint' }, t('junkHint')),
-              ),
+              h('div', { className: 'scz-card-title' }, t('junkTitle'),
+                report === null ? null : h('span', { className: 'scz-count' }, ' · ' + junkCount)),
               h('button', {
                 className: 'scz-btn scz-btn-danger' + (armed === 'junk-all' ? ' armed' : ''),
                 disabled: busy !== null || report === null || junkCount === 0,
@@ -784,6 +828,7 @@ window.__ModuleLoader__.load({
                 onClick: cleanAllJunk,
               }, armed === 'junk-all' ? t('confirmAgain') : t('cleanAllJunk')),
             ),
+            h('div', { className: 'scz-card-hint' }, t('junkHint')),
             loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning')) : h('div', null,
               orphans.length > 0 ? h('div', { className: 'scz-cache-row' },
                 h('div', { className: 'scz-cache-name' }, t('orphans') + ' · ' + orphans.length),

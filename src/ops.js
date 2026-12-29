@@ -29,7 +29,7 @@
  */
 
 import { mkdir, readFile, readdir, rename, rm, unlink, writeFile } from 'node:fs/promises'
-import { basename, dirname, join } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import {
   ATTACHMENT_TMP_TTL_MS,
   REQUEST_IMAGE_TTL_MS,
@@ -420,7 +420,7 @@ export function createOps(ctx) {
     const attachmentTmpStale = attachmentTmp.filter(file => now - file.mtimeMs > ATTACHMENT_TMP_TTL_MS)
     // The content-addressed store, excluding the tmp directory measured above
     // so its bytes are not counted twice.
-    const attachmentsStore = attachmentsAll.filter(file => !file.path.startsWith(attachmentsTmpDir + '/'))
+    const attachmentsStore = attachmentsAll.filter(file => !file.path.startsWith(attachmentsTmpDir + sep))
 
     const cleanableBytes =
       sumBytes(projcacheOrphans) + sumBytes(projcacheTmp) + sumBytes(requestImageStale)

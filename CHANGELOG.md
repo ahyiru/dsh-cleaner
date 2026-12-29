@@ -4,6 +4,26 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-29
+
+### Changed
+
+- Page typography follows the Web shell scale: page heading, per-card titles, three-step label
+  colors and theme radius tokens.
+- Sessions card: fixed-height list with its own scroll area, collapsible workspace groups (caret
+  or header click), slightly smaller session rows.
+- Workspace-deletion prompt redesigned as a warn-tinted callout with right-aligned actions; the
+  junk card's clean-all button now sits on the title row.
+- README rewritten: neutral and concise, with `dsh plugin --profile <name>` install/removal
+  including the Desktop profile.
+
+### Fixed
+
+- `clean_orphans` reports requested ids that are no longer in the store instead of silently
+  dropping them.
+- The workspace-directory delete guard uses platform-native paths (drive and UNC roots included),
+  so with-files deletion works on Windows.
+
 ## [1.0.0] - 2026-12-28
 
 Initial public release.
@@ -28,3 +48,4 @@ Initial public release.
 - Plugin-market assets: icon, single-image detail document (en/zh), English and Chinese README.
 
 [1.0.0]: https://github.com/ahyiru/dsh-cleaner/releases/tag/v1.0.0
+[1.0.1]: https://github.com/ahyiru/dsh-cleaner/releases/tag/v1.0.1

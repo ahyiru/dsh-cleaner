@@ -1,6 +1,6 @@
 {
   "name": "@huxy/dsh-cleaner",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Session, orphan and junk cleanup for DeepSeek Harness: a Settings page plus the session_cleanup agent tool, with queued deletion for write-locked sessions",
   "type": "module",
   "license": "MIT",

@@ -8,7 +8,7 @@
 
 import { readdir, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { isAbsolute, join, parse, relative, sep } from 'node:path'
+import { isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 
 /** A `*.tmp` file younger than this may belong to an in-flight write. */
 const TMP_STALE_MS = 60 * 60 * 1000
@@ -17,10 +17,36 @@ export const REQUEST_IMAGE_TTL_MS = 30 * 24 * 60 * 60 * 1000
 /** Attachment temp files older than this are abandoned by their writer. */
 export const ATTACHMENT_TMP_TTL_MS = 24 * 60 * 60 * 1000
 
-/** Durable data root: `$DSH_HOME`, defaulting to `~/.dsh` like the Host itself. */
+/** Expand supported tilde prefixes against the OS home, matching the Host's rule. */
+function expandHomePath(path) {
+  if (path === '~') return homedir()
+  if (path.startsWith('~/') || path.startsWith('~\\')) return join(homedir(), path.slice(2))
+  return path
+}
+
+/**
+ * Durable data root: `$DSH_HOME`, defaulting to `~/.dsh`. Resolves exactly
+ * like the Host (`@deepseek-ai/dsh-home-paths.resolveDshHome`): a blank or
+ * whitespace-only override counts as unset, `~` prefixes expand, and the
+ * result is a normalized absolute path. Reading `DSH_HOME` any other way
+ * (raw value, no trim, no resolve) silently scans and cleans the wrong tree.
+ */
 export function dataHome() {
-  const value = process.env.DSH_HOME
-  return value && value.length > 0 ? value : join(homedir(), '.dsh')
+  const fromEnv = process.env.DSH_HOME
+  const selected = fromEnv !== undefined && fromEnv.trim() !== ''
+    ? fromEnv.trim()
+    : join(homedir(), '.dsh')
+  return resolve(expandHomePath(selected))
+}
+
+/**
+ * Symbolic display form for the data root, matching the Host's convention:
+ * `~/.dsh` for the default root, `$DSH_HOME` for any override. The Client
+ * never re-derives this from the raw path, so a custom root can never be
+ * displayed as a `~/.dsh/...` path that does not exist.
+ */
+export function homeDisplay(home) {
+  return home === resolve(join(homedir(), '.dsh')) ? '~/.dsh' : '$DSH_HOME'
 }
 
 /** Whether `dir` is `target` itself or one of its ancestors (platform separators). */
@@ -64,8 +90,8 @@ export function safeWorkspaceDirectory(path, home) {
 /**
  * Recursively collect files under `dir` as `{ path, bytes, mtimeMs }`.
  * Directory walking is sequential (cheap `withFileTypes` reads); the `stat`
- * calls are issued in parallel, which matters on the large read-only trees
- * this plugin measures (search index, attachment store).
+ * calls run through `mapBounded`, which matters on the large read-only
+ * trees this plugin measures (search index, attachment store).
  */
 export async function walkFiles(dir) {
   const paths = []
@@ -87,7 +113,7 @@ export async function walkFiles(dir) {
       if (entry.isFile()) paths.push(path)
     }
   }
-  const stats = await Promise.all(paths.map(async path => {
+  const stats = await mapBounded(paths, async path => {
     try {
       const info = await stat(path)
       return { path, bytes: info.size, mtimeMs: info.mtimeMs }
@@ -95,8 +121,32 @@ export async function walkFiles(dir) {
       // A file that vanished mid-scan was already gone.
       return null
     }
-  }))
+  })
   return stats.filter(entry => entry !== null)
+}
+
+/** Concurrent `stat` calls kept under the open-file-descriptor ceiling. */
+const MAP_CONCURRENCY = 64
+
+/**
+ * Map over `items` with at most `limit` workers in flight, preserving order.
+ * Workers here are total (they catch their own I/O), so this is a throughput
+ * and fd-safety limiter only: a content-addressed attachment store can hold
+ * tens of thousands of files, and firing one `stat` per file at once risks
+ * exhausting descriptors.
+ */
+async function mapBounded(items, worker, limit = MAP_CONCURRENCY) {
+  const results = new Array(items.length)
+  let cursor = 0
+  const width = Math.max(1, Math.min(limit, items.length))
+  const runners = Array.from({ length: width }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++
+      results[index] = await worker(items[index])
+    }
+  })
+  await Promise.all(runners)
+  return results
 }
 
 /** @param files {{ bytes: number }[]} @returns the total byte size. */

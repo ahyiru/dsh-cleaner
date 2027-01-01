@@ -12,6 +12,7 @@ window.__ModuleLoader__.load({
       rescan: 'Rescan',
       scanning: 'Scanning…',
       scanFailed: 'Scan failed: {message}',
+      storageFailed: 'Storage scan failed: {message}',
       rescanFailed: 'Done, but the rescan failed: {message}',
       sessionsTitle: 'Sessions',
       workspaces: 'Workspaces',
@@ -62,6 +63,7 @@ window.__ModuleLoader__.load({
       errUnknown: 'the session no longer exists (already deleted?)',
       errSubagent: 'a subagent session is deleted together with its parent',
       errUnsupported: 'the storage backend does not support deleting sessions',
+      unsupportedNote: 'The storage backend in use cannot delete sessions — delete actions report this reason instead of removing data.',
       totalSessions: '{n} sessions · {bytes}',
       orphansChip: '{n} orphans',
       cleanable: 'reclaimable about {bytes}',
@@ -86,6 +88,7 @@ window.__ModuleLoader__.load({
       rescan: '重新扫描',
       scanning: '扫描中…',
       scanFailed: '扫描失败：{message}',
+      storageFailed: '存储空间扫描失败：{message}',
       rescanFailed: '操作已完成，但重新扫描失败：{message}',
       sessionsTitle: '会话',
       workspaces: '工作区',
@@ -136,6 +139,7 @@ window.__ModuleLoader__.load({
       errUnknown: '会话已不存在（可能已被删除）',
       errSubagent: '子代理会话需随父会话一起删除',
       errUnsupported: '当前存储后端不支持删除会话',
+      unsupportedNote: '当前存储后端不支持删除会话，删除操作会返回该原因而不会移除数据。',
       totalSessions: '{n} 个会话 · {bytes}',
       orphansChip: '孤儿 {n} 个',
       cleanable: '可回收约 {bytes}',
@@ -157,11 +161,14 @@ window.__ModuleLoader__.load({
     const dictionaries = { en, zh }
 
     function formatBytes(n) {
-      if (typeof n !== 'number' || !Number.isFinite(n)) return '—'
+      if (typeof n !== 'number' || !Number.isFinite(n) || n < 0) return '—'
       const units = ['B', 'KB', 'MB', 'GB', 'TB']
       let value = n
       let i = 0
-      while (value >= 1024 && i < units.length - 1) {
+      // Carry on what the display would round to, not the raw value: the
+      // thresholds stop '1024 B' (1023.6 bytes) and '1024.0 KB' (rounding
+      // up at the unit boundary) from ever rendering.
+      while (i < units.length - 1 && value >= (i === 0 ? 1023.5 : 1023.95)) {
         value /= 1024
         i += 1
       }
@@ -250,6 +257,9 @@ window.__ModuleLoader__.load({
            body 13, secondary meta 12, tertiary micro-text 11.5 — with the shell's radius tokens. */
         .scz-page { display: flex; flex-direction: column; gap: 12px; }
         .scz-page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 2px 2px 0; }
+        /* Fixed width: the label swaps between Rescan and Scanning…
+           without nudging the header around. */
+        .scz-page-head .scz-btn { min-width: 96px; text-align: center; }
         .scz-page-title { margin: 0; font-size: 16px; font-weight: 600; line-height: 24px; letter-spacing: -0.01em;
           color: var(--dsw-alias-label-primary); }
         .scz-page-sub { margin-top: 2px; font-size: 12.5px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
@@ -262,7 +272,7 @@ window.__ModuleLoader__.load({
         .scz-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         /* The session list keeps its own scroll area so the card height stays
            bounded no matter how many workspaces or sessions the scan finds. */
-        .scz-list { max-height: 48vh; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
+        .scz-list { max-height: 40vh; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
           --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
         .scz-chips { display: flex; gap: 6px; flex-wrap: wrap; }
         .scz-chip { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-layer-2);
@@ -286,7 +296,7 @@ window.__ModuleLoader__.load({
           pointer-events: none; color: var(--dsw-alias-label-tertiary); display: block; }
         .scz-btn:focus-visible, .scz-ctl:focus-visible, .scz-caret:focus-visible, .scz-check:focus-visible {
           outline: 2px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 60%, transparent); outline-offset: 1px; }
-        .scz-group + .scz-group { margin-top: 6px; }
+        .scz-group + .scz-group { margin-top: 4px; }
         .scz-group-head { display: flex; align-items: center; gap: 8px; padding: 4px 6px; cursor: pointer;
           position: sticky; top: 0; z-index: 1; background: var(--dsw-alias-bg-layer-1); }
         .scz-group-head:hover { background: var(--dsw-alias-bg-layer-2); }
@@ -320,7 +330,7 @@ window.__ModuleLoader__.load({
            workspace checkbox on both desktop and mobile. */
         .scz-group-tree { margin-left: 14px; padding-left: 6px; border-left: 0.5px solid var(--dsw-alias-border-l2);
           display: flex; flex-direction: column; gap: 1px; }
-        .scz-row { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--dsw-radius-sm, 6px); cursor: pointer; }
+        .scz-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: var(--dsw-radius-sm, 6px); cursor: pointer; }
         .scz-row:hover { background: var(--dsw-alias-bg-layer-2); }
         .scz-row:has(.scz-check:checked) { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, transparent); }
         .scz-row:has(.scz-check:checked):hover { background: color-mix(in srgb, var(--dsw-alias-brand-primary) 13%, transparent); }
@@ -377,6 +387,19 @@ window.__ModuleLoader__.load({
         .scz-banner-warn { color: var(--dsw-alias-state-warn-primary); border-color: var(--dsw-alias-state-warn-primary); }
         .scz-banner-err { color: var(--dsw-alias-state-error-primary); border-color: var(--dsw-alias-state-error-primary); }
         .scz-empty { font-size: 12.5px; color: var(--dsw-alias-label-tertiary); padding: 6px; }
+        /* First-load placeholders sized like the real rows and chips: the
+           skeleton holds roughly the height the data will need, so the
+           arrival of data settles instead of collapsing-then-popping. */
+        .scz-sk { position: relative; overflow: hidden; background: var(--dsw-alias-bg-layer-2);
+          border-radius: var(--dsw-radius-sm, 6px); flex: none; }
+        .scz-sk::after { content: ''; position: absolute; inset: 0; transform: translateX(-100%);
+          background: linear-gradient(90deg, transparent,
+            color-mix(in srgb, var(--dsw-alias-label-secondary) 16%, transparent), transparent);
+          animation: scz-shimmer 1.25s ease-in-out infinite; }
+        @keyframes scz-shimmer { 60%, 100% { transform: translateX(100%); } }
+        @media (prefers-reduced-motion: reduce) { .scz-sk::after { animation: none; } }
+        .scz-sk-row { display: flex; align-items: center; gap: 6px; padding: 3px 6px; min-height: 41px; }
+        .scz-sk-cache { display: flex; align-items: center; gap: 8px; padding: 4px 6px; min-height: 27px; }
         .scz-path { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px;
           color: var(--dsw-alias-label-tertiary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .scz-bar { display: flex; align-items: center; gap: 8px; border-top: 0.5px solid var(--dsw-alias-border-l2);
@@ -389,7 +412,17 @@ window.__ModuleLoader__.load({
           .scz-page { gap: 8px; }
           .scz-page-title { font-size: 15px; }
           .scz-card { padding: 10px 12px; }
-          .scz-list { max-height: 55vh; }
+          .scz-list { max-height: 46vh; }
+          /* Touch targets: rows and buttons become comfortably tappable. */
+          .scz-row, .scz-cache-row { padding: 8px 6px; }
+          /* Rows toggle on tap: keep the OS from selecting text across
+             double-taps and from flashing tap highlights. */
+          .scz-row, .scz-group-head, .scz-cache-row, .scz-btn { user-select: none; }
+          .scz-page { -webkit-tap-highlight-color: transparent; }
+          .scz-sk-row { min-height: 51px; }
+          .scz-btn { padding: 7px 12px; }
+          .scz-btn-mini { padding: 5px 10px; }
+          .scz-check { width: 16px; height: 16px; }
           .scz-head { gap: 6px; }
           .scz-input { min-width: 0; width: 100%; }
           .scz-group-head .scz-path { display: none; }
@@ -408,6 +441,12 @@ window.__ModuleLoader__.load({
         }
       `)
     }
+
+    // Stale-while-revalidate across page mounts: returning to the cleaner
+    // paints the last snapshot immediately instead of a blank frame, then
+    // revalidates in the background. Acting on a momentarily stale id stays
+    // safe - the Host re-checks and answers unknown / not-an-orphan.
+    let lastSnapshot = { report: null, storage: null }
 
     function createPage(deps) {
       const { t, rpc } = deps
@@ -432,8 +471,18 @@ window.__ModuleLoader__.load({
         return Math.round((new Date(b.getFullYear(), b.getMonth(), b.getDate()) - new Date(a.getFullYear(), a.getMonth(), a.getDate())) / DAY_MS)
       }
 
-      function friendlyReason(reason) {
-        const s = String(reason ?? '')
+      // Host failures carry a machine code (routed from SessionAlreadyOwnedError
+      // and SESSION_DELETE_UNSUPPORTED); codes map straight to labels, and the
+      // message regexes stay only as a fallback for codeless failures.
+      const CODE_LABELS = {
+        owned: 'errOwned',
+        unsupported: 'errUnsupported',
+        unknown: 'errUnknown',
+      }
+      function friendlyReason(failure) {
+        const label = CODE_LABELS[String(failure?.code ?? '')]
+        if (label !== undefined) return t(label)
+        const s = String(failure?.reason ?? failure ?? '')
         if (/already owned by an active write handle/i.test(s)) return t('errOwned')
         if (/release/i.test(s) && /timeout/i.test(s)) return t('errReleaseTimeout')
         if (/unknown session|does not exist/i.test(s)) return t('errUnknown')
@@ -454,7 +503,7 @@ window.__ModuleLoader__.load({
         const failures = results.filter(r => !r.ok && !r.queued)
         const text = fmt('resultSessions', { n: okCount })
           + (queued > 0 ? ' ' + fmt('queuedNote', { n: queued }) : '')
-          + failureText(failures.map(r => r.reason))
+          + failureText(failures)
         const kind = failures.length === 0 ? 'ok' : (okCount + queued) === 0 ? 'err' : 'warn'
         return { kind, text, raw: failures.map(r => r.reason).join('; ') }
       }
@@ -471,12 +520,18 @@ window.__ModuleLoader__.load({
         const results = value?.orphanResults ?? []
         const orphanOk = results.filter(r => r.ok).length
         const orphanFail = results.filter(r => !r.ok)
+        // Orphan session bytes are captured from the pre-delete report:
+        // the file-level cleanCaches total cannot know what the persisted
+        // sessions it just deleted were worth.
+        const orphanBytes = value?.orphanBytes ?? {}
+        const freedBytes = (caches.freedBytes ?? 0)
+          + results.reduce((total, r) => total + (r.ok ? Number(orphanBytes[r.id] ?? 0) : 0), 0)
         const text = fmt('resultJunk', {
           files: caches.deletedFiles ?? 0,
           orphans: orphanOk,
-          bytes: formatBytes(caches.freedBytes ?? 0),
+          bytes: formatBytes(freedBytes),
         })
-          + (orphanFail.length > 0 ? ' ' + fmt('failedItems', { n: orphanFail.length }) + ' ' + friendlyReason(orphanFail[0]?.reason) : '')
+          + (orphanFail.length > 0 ? ' ' + fmt('failedItems', { n: orphanFail.length }) + ' ' + friendlyReason(orphanFail[0]) : '')
           + (errors.length > 0 ? ' ' + fmt('failedItems', { n: errors.length }) + ' ' + friendlyReason(errors[0]) : '')
         const kind = errors.length === 0 && orphanFail.length === 0 ? 'ok'
           : (caches.deletedFiles ?? 0) + orphanOk === 0 ? 'err' : 'warn'
@@ -492,14 +547,18 @@ window.__ModuleLoader__.load({
           + (done.some(r => r.filesRemoved === true) ? ' ' + t('filesRemovedNote') : '')
           + (skipped.length > 0 ? ' ' + fmt('filesSkippedNote', { reason: skipped[0].filesSkipped }) : '')
           + (queued > 0 ? ' ' + fmt('wsQueuedNote', { n: queued }) : '')
-          + failureText(failures.map(r => r.reason))
+          + failureText(failures)
         const kind = failures.length === 0 && skipped.length === 0 ? 'ok'
           : done.length === 0 && queued === 0 ? 'err' : 'warn'
         return { kind, text, raw: [...failures.map(r => r.reason), ...skipped.map(r => r.filesSkipped)].join('; ') }
       }
 
       function CleanerPage() {
-        const [report, setReport] = React.useState(null)
+        const [report, setReport] = React.useState(lastSnapshot.report)
+        // Byte-level storage measurements land behind the session list:
+        // null means still loading, and only the junk card waits for them.
+        const [storage, setStorage] = React.useState(lastSnapshot.storage)
+        const [storageError, setStorageError] = React.useState(null)
         const [loading, setLoading] = React.useState(false)
         const [busy, setBusy] = React.useState(null)
         const [error, setError] = React.useState(null)
@@ -522,11 +581,22 @@ window.__ModuleLoader__.load({
         }, [rpc])
 
         const applyReport = React.useCallback(fresh => {
+          lastSnapshot = { ...lastSnapshot, report: fresh }
           setReport(fresh)
           setWorkspaceFilter(prev =>
             prev !== 'all' && !fresh.workspaces.some(ws => ws.id === prev) ? 'all' : prev)
         }, [])
 
+        const loadStorage = React.useCallback(async (force) => {
+          try {
+            const value = await call('scanStorage', force === true ? { force: true } : null)
+            lastSnapshot = { ...lastSnapshot, storage: value }
+            setStorage(value)
+            setStorageError(null)
+          } catch (err) {
+            setStorageError(String(err?.message ?? err))
+          }
+        }, [call])
         const run = React.useCallback(async (label, work, summarize) => {
           setBusy(label)
           setError(null)
@@ -539,7 +609,10 @@ window.__ModuleLoader__.load({
             setSelected(new Set())
             if (summarize) setNotice(summarize(value))
             try {
-              applyReport(await call('scan', null))
+              applyReport(await call('scanQuick', null))
+              // Any mutation dropped the Host's storage cache; re-measure
+              // in the background so the list and banner settle immediately.
+              void loadStorage(false)
             } catch (err) {
               setNotice({ kind: 'warn', text: fmt('rescanFailed', { message: String(err?.message ?? err) }) })
             }
@@ -548,20 +621,22 @@ window.__ModuleLoader__.load({
           } finally {
             setBusy(null)
           }
-        }, [call, applyReport])
+        }, [call, applyReport, loadStorage])
 
-        const scan = React.useCallback(async () => {
+        const scan = React.useCallback(async (force) => {
           setLoading(true)
           setError(null)
           setNotice(null)
           try {
-            applyReport(await call('scan', null))
+            applyReport(await call('scanQuick', null))
           } catch (err) {
             setError(fmt('scanFailed', { message: String(err?.message ?? err) }))
           } finally {
             setLoading(false)
           }
-        }, [call, applyReport])
+          // The byte measurements finish a beat behind the list.
+          void loadStorage(force)
+        }, [call, applyReport, loadStorage])
 
         React.useEffect(() => {
           void scan()
@@ -634,6 +709,14 @@ window.__ModuleLoader__.load({
         const heldSelected = report === null ? 0 : report.workspaces.reduce((total, ws) =>
           total + ws.sessions.filter(s => selected.has(s.id) && s.held).length, 0)
         const sessionsKey = 'sessions:' + [...selected].sort().join(',')
+        // The skeleton follows the last real load when one happened, so the
+        // first paint reserves close to the space the data will need.
+        const lastRowCount = React.useRef(6)
+        if (report !== null) {
+          const seen = report.workspaces.reduce((n, ws) => n + Math.min(ws.sessions.length, 6), 0)
+          const reserve = Math.max(Math.min(seen || 6, 10), 4)
+          if (reserve !== lastRowCount.current) lastRowCount.current = reserve
+        }
 
         const toggle = id => {
           const next = new Set(selected)
@@ -659,29 +742,37 @@ window.__ModuleLoader__.load({
         const cleanKinds = kinds => armOnce('cache:' + [...kinds].sort().join('+'), () =>
           run('cache', () => call('cleanCaches', { kinds }), fileSummary))
         const cleanAllJunk = () => armOnce('junk-all', () => run('junk', async () => {
+          // Capture orphan sizes from the current report before deleting.
+          const orphanBytes = {}
+          for (const s of orphans) orphanBytes[s.id] = s.sizeBytes ?? 0
           const caches = junkStale.files > 0 || strayDirs.length > 0
             ? await call('cleanCaches', { kinds: ['all'] })
             : { deletedFiles: 0, freedBytes: 0, errors: [] }
           const orphanResults = orphans.length > 0 ? (await call('cleanOrphans', {})).results : []
-          return { caches, orphanResults }
+          return { caches, orphanResults, orphanBytes }
         }, junkSummary))
 
         const badge = (key, cls) => h('span', { className: 'scz-badge ' + cls }, t(key))
+        const skelRow = (key, alt) => h('div', { key, className: 'scz-sk-row', 'aria-hidden': true },
+          h('span', { className: 'scz-sk', style: { width: 16, height: 16, borderRadius: 4 } }),
+          h('div', { className: 'scz-row-name' },
+            h('div', { className: 'scz-sk', style: { width: alt ? '46%' : '58%', height: 12 } }),
+            h('div', { className: 'scz-sk', style: { width: alt ? '26%' : '34%', height: 10 } })),
+          h('span', { className: 'scz-sk', style: { width: 96, height: 10 } }))
         const stopPropagation = e => e.stopPropagation()
         const deferredSet = new Set(report?.deferred ?? [])
         const deferredWsSet = new Set((report?.deferredWorkspaces ?? []).map(entry => entry.id))
+        // The Host returns the fresh quick report with each unqueue.
         const unqueue = async id => {
           try {
-            await call('unqueueSessions', { sessionIds: [id] })
-            applyReport(await call('scan', null))
+            applyReport((await call('unqueueSessions', { sessionIds: [id] })).report)
           } catch (err) {
             setError(String(err?.message ?? err))
           }
         }
         const unqueueWorkspace = async id => {
           try {
-            await call('unqueueSessions', { workspaceIds: [id] })
-            applyReport(await call('scan', null))
+            applyReport((await call('unqueueSessions', { workspaceIds: [id] })).report)
           } catch (err) {
             setError(String(err?.message ?? err))
           }
@@ -822,11 +913,14 @@ window.__ModuleLoader__.load({
           )
         }
 
-        const c = report?.caches
-        const strayDirs = report?.strayDirs ?? []
+        const c = storage?.caches
+        const strayDirs = storage?.strayDirs ?? []
         const orphans = report?.orphanSessions ?? []
+        // The Host's symbolic root label (`~/.dsh` or `$DSH_HOME`): a custom
+        // DSH_HOME must never be displayed as a `~/.dsh/...` path that does
+        // not exist — most critically in the with-files deletion prompt.
         const tildePath = p => report !== null && typeof p === 'string' && p.startsWith(report.home)
-          ? '~/.dsh' + p.slice(report.home.length) : p
+          ? (report.homeDisplay ?? '~/.dsh') + p.slice(report.home.length) : p
         const junkStale = c === undefined ? { files: 0 } : {
           files: c.projcache.orphanFiles + c.projcache.staleTmpFiles + c.requestImages.staleFiles + c.attachmentTmp.staleFiles,
         }
@@ -841,18 +935,26 @@ window.__ModuleLoader__.load({
               h('h2', { className: 'scz-page-title' }, t('title')),
               h('div', { className: 'scz-page-sub' }, t('subtitle')),
             ),
-            h('button', { className: 'scz-btn', disabled: loading || busy !== null, onClick: () => void scan() },
+            h('button', { className: 'scz-btn', disabled: loading || busy !== null, onClick: () => void scan(true) },
               loading ? t('scanning') : t('rescan')),
           ),
-          report === null ? null : h('div', { className: 'scz-chips' },
+          report === null ? h('div', { className: 'scz-chips', 'aria-hidden': true },
+            h('span', { className: 'scz-sk', style: { width: 132, height: 21 } }),
+            h('span', { className: 'scz-sk', style: { width: 86, height: 21 } }),
+            h('span', { className: 'scz-sk', style: { width: 106, height: 21 } }),
+            h('span', { className: 'scz-sk', style: { width: 124, height: 21 } }))
+            : h('div', { className: 'scz-chips' },
             h('span', { className: 'scz-chip' }, fmt('totalSessions', {
               n: report.workspaces.reduce((total, ws) => total + ws.sessionCount, 0),
               bytes: formatBytes(report.totals.sessionBytes),
             })),
             h('span', { className: 'scz-chip' }, fmt('orphansChip', { n: report.orphanSessions.length })),
-            h('span', { className: 'scz-chip' }, fmt('cleanable', { bytes: formatBytes(report.totals.cleanableBytes) })),
-            h('span', { className: 'scz-chip' }, t('storageRoot') + ' ', h('strong', null, report.home)),
+            h('span', { className: 'scz-chip' }, fmt('cleanable', {
+              bytes: storage === null ? '…' : formatBytes(storage.totals.cleanableBytes),
+            })),
+            h('span', { className: 'scz-chip', title: report.home }, t('storageRoot') + ' ', h('strong', null, report.homeDisplay ?? report.home)),
           ),
+          report?.deleteUnsupported === true ? h('div', { className: 'scz-banner scz-banner-warn' }, t('unsupportedNote')) : null,
           (error !== null || notice !== null || busy !== null) ? h('div', { role: 'status', 'aria-live': 'polite' },
             error !== null ? h('div', { className: 'scz-banner scz-banner-err' }, error) : null,
             notice !== null ? h('div', { className: bannerClass, title: notice.raw || undefined }, notice.text) : null,
@@ -893,8 +995,9 @@ window.__ModuleLoader__.load({
                 }),
               ),
             ),
-            h('div', { className: 'scz-list' },
-              loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning'))
+            h('div', { className: 'scz-list', 'aria-busy': loading && report === null },
+              loading && report === null
+                ? Array.from({ length: lastRowCount.current }, (_, i) => skelRow(i, i % 2 === 1))
                 : !hasGroups ? h('div', { className: 'scz-empty' }, query !== '' ? t('noMatch') : t('noSessions'))
                   : visibleGroups.map(groupBlock)),
             selectedCount > 0 && busy === null ? h('div', { className: 'scz-bar' },
@@ -915,16 +1018,25 @@ window.__ModuleLoader__.load({
           h('div', { className: 'scz-card' },
             h('div', { className: 'scz-head' },
               h('div', { className: 'scz-card-title' }, t('junkTitle'),
-                report === null ? null : h('span', { className: 'scz-count' }, ' · ' + junkCount)),
+                report === null || storage === null ? null : h('span', { className: 'scz-count' }, ' · ' + junkCount)),
               h('button', {
                 className: 'scz-btn scz-btn-danger' + (armed === 'junk-all' ? ' armed' : ''),
-                disabled: busy !== null || report === null || junkCount === 0,
-                title: report !== null && junkCount === 0 ? t('cleanNothing') : undefined,
+                disabled: busy !== null || report === null || storage === null || junkCount === 0,
+                title: report !== null && storage !== null && junkCount === 0 ? t('cleanNothing') : undefined,
                 onClick: cleanAllJunk,
               }, armed === 'junk-all' ? t('confirmAgain') : t('cleanAllJunk')),
             ),
             h('div', { className: 'scz-card-hint' }, t('junkHint')),
-            loading && report === null ? h('div', { className: 'scz-empty' }, t('scanning')) : h('div', null,
+            loading && report === null ? h('div', { 'aria-hidden': true },
+              h('div', { className: 'scz-sk-cache' },
+                h('div', { className: 'scz-sk', style: { height: 12, width: '38%', flex: 'auto' } }),
+                h('span', { className: 'scz-sk', style: { width: 52, height: 22 } })),
+              ...Array.from({ length: 5 }, (_, i) => h('div', { key: i, className: 'scz-sk-cache' },
+                h('div', { className: 'scz-sk', style: { height: 12, width: i % 2 ? '28%' : '42%', flex: 'auto' } }),
+                h('span', { className: 'scz-sk', style: { width: 44, height: 12 } }))))
+              : h('div', null,
+              // Orphan sessions are quick-half data and show at once; the
+              // byte-level junk rows wait for their own measurement.
               orphans.length > 0 ? h('div', { className: 'scz-cache-row' },
                 h('div', { className: 'scz-cache-name' }, t('orphans') + ' · ' + orphans.length),
                 h('button', {
@@ -941,6 +1053,9 @@ window.__ModuleLoader__.load({
                     s.cwd ? ' · ' + s.cwd : ''),
                 ),
               )),
+              storage === null ? h('div', { className: 'scz-empty' },
+                storageError === null ? t('working') : fmt('storageFailed', { message: storageError }))
+              : h('div', null,
               strayDirs.length > 0 ? h('div', { className: 'scz-cache-row' },
                 h('div', { className: 'scz-cache-name' }, t('strayDirs') + ' · ' + strayDirs.length),
                 h('button', {
@@ -955,14 +1070,14 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'scz-row-meta' }, formatBytes(dir.bytes)),
                 ),
               )),
-              c === undefined ? null : h('div', null,
+              h('div', null,
                 cacheRow('projcacheOrphans', null, { files: c.projcache.orphanFiles, bytes: c.projcache.orphanBytes }, ['projcacheOrphans']),
                 cacheRow('projcacheTmp', null, { files: c.projcache.staleTmpFiles, bytes: c.projcache.staleTmpBytes }, ['projcacheTmp']),
                 cacheRow('requestImages', null, { files: c.requestImages.staleFiles, bytes: c.requestImages.staleBytes }, ['requestImages']),
                 cacheRow('attachmentTmp', null, { files: c.attachmentTmp.staleFiles, bytes: c.attachmentTmp.staleBytes }, ['attachmentTmp']),
                 cacheRow('searchIndex', c.searchIndex.bytes, null, null),
                 cacheRow('attachmentsStore', c.attachmentsStore.bytes, null, null),
-              ),
+              )),
             ),
           ),
         )

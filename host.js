@@ -54,7 +54,12 @@ export function apply(ctx) {
 
   async function dispatch(method, payload) {
     try {
+      // `scan` is the full merged report (kept for external callers); the
+      // page drives the two halves separately so the session list renders
+      // first. Caching and generation guards live in ops - thin dispatch.
       if (method === 'scan') return ok(await call('scan'))
+      if (method === 'scanQuick') return ok(await call('scanQuick'))
+      if (method === 'scanStorage') return ok(await call('scanStorage', payload?.force === true))
       if (method === 'cleanSessions') {
         const ids = Array.isArray(payload?.sessionIds) ? payload.sessionIds : []
         if (ids.length === 0) return fail('cleaner/invalid-arguments', 'sessionIds must be a non-empty array.')
@@ -73,7 +78,10 @@ export function apply(ctx) {
       if (method === 'unqueueSessions') {
         const ids = Array.isArray(payload?.sessionIds) ? payload.sessionIds : []
         const workspaceIds = Array.isArray(payload?.workspaceIds) ? payload.workspaceIds : []
-        return ok(await call('unqueueDeferred', ids, workspaceIds))
+        const result = await call('unqueueDeferred', ids, workspaceIds)
+        // The fresh quick report rides back with the result: one round trip
+        // fewer, and the page can never render a pre-cancel queue.
+        return ok({ ...result, report: await call('scanQuick') })
       }
       if (method === 'cleanCaches') {
         const kinds = payload?.kinds

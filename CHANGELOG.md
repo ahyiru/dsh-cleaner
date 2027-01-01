@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2027-01-01
+
+### Fixed
+
+- Resolve `$DSH_HOME` exactly like the Host: blank counts as unset, `~`
+  expands, the result is absolute; such values no longer scan the wrong
+  tree.
+- Deletion refusals route by machine code (owned / gone / unsupported);
+  an unsupported backend is reported as such, not as a forever-held queue.
+- The page labels the data root symbolically and never invents
+  `~/.dsh/...` paths under a custom root (the with-files prompt included).
+- Deferred-queue mutations are serialized; a cancel racing a delete can
+  no longer overwrite the other side of the queue.
+- `formatBytes` no longer prints `1024 B`; clean-all counts the deleted
+  orphan sessions in the freed total.
+
+### Performance
+
+- Two-phase scan: `scanQuick` renders the session view from the
+  persistence listing alone; byte measurements (`scanStorage`) land
+  behind it. `scan` keeps the merged shape for the agent tool.
+- Scans are cached and single-flight, invalidated by every mutation
+  through a generation guard; Rescan forces a fresh measurement.
+- The held badge is derived from the live-session set - no per-session
+  write-lock probe on scan.
+- One attachment-store walk, `stat` fan-out bounded at 64, one
+  known-state collection per `clean_caches` run.
+
+### Changed
+
+- First load shows skeleton rows; returning to the page paints the last
+  snapshot immediately and revalidates in the background.
+- Session list: tighter row spacing, max height 48vh -> 40vh (mobile
+  55vh -> 46vh); narrow screens get larger touch targets.
+
 ## [1.0.2] - 2026-12-29
 
 ### Changed
